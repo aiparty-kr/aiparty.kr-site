@@ -11,18 +11,6 @@ async function copyLink(value) {
   catch { setMessage(message, '복사하지 못했습니다. 링크를 직접 선택해서 복사해 주세요.', true); }
 }
 
-// Pickups and news sign-ups brought by my links. Kept apart so the main
-// numbers still show if this part is unavailable.
-async function loadActionStats() {
-  const target = document.getElementById('referral-actions');
-  try {
-    const { data, error } = await supabase.rpc('community_my_action_referrals');
-    if (error || !Number.isSafeInteger(data?.pickups) || !Number.isSafeInteger(data?.supporters)) throw error || new Error('Invalid statistics');
-    target.textContent = `내 링크로 온 사람 중 낡은 규제를 주운 사람 ${number.format(data.pickups)}명 · 소식 받기를 신청한 사람 ${number.format(data.supporters)}명`;
-    target.hidden = false;
-  } catch { target.hidden = true; }
-}
-
 async function loadStats() {
   const refresh = document.getElementById('refresh-referrals');
   refresh.disabled = true;
@@ -33,7 +21,6 @@ async function loadStats() {
     document.getElementById('referral-visitors').textContent = number.format(data.visitors);
     document.getElementById('referral-signups').textContent = number.format(data.signups);
     document.getElementById('referral-manual').textContent = number.format(data.manual_signups);
-    loadActionStats();
     const list = document.getElementById('campaign-list');
     list.replaceChildren();
     if (!data.links.length) list.append(el('p', 'c-empty', '아직 만든 채널별 링크가 없습니다. 첫 초대 링크를 만들어 보세요.'));

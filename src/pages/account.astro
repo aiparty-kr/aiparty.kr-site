@@ -28,7 +28,6 @@ import CommunityLayout from '../layouts/CommunityLayout.astro';
         <div class="c-card"><h2>추천 가입</h2><p class="account-number" id="referral-signups">—</p><p class="c-help">발기인 동의까지 마친 계정</p></div>
         <div class="c-card"><h2>추천인 ID로 가입</h2><p class="account-number" id="referral-manual">—</p><p class="c-help">추천 가입 수에 포함됩니다</p></div>
       </div>
-      <p class="c-help account-actions" id="referral-actions" hidden></p>
       <section class="c-card campaign-section" aria-labelledby="campaign-title">
         <div class="account-section-heading"><div><h2 id="campaign-title">채널별 초대 링크 만들기</h2><p class="c-muted">카카오톡, 인스타그램 등 어디서 가입으로 이어졌는지 확인하세요.</p></div><button id="refresh-referrals" class="c-button c-button-secondary" type="button">현황 새로고침</button></div>
         <form id="link-form" class="link-form">
@@ -59,7 +58,6 @@ import CommunityLayout from '../layouts/CommunityLayout.astro';
   .copy-row input { min-width:0; font-size:13px; }
   .copy-row button { white-space:nowrap; }
   .account-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:24px 0; }
-  .account-actions { margin:-8px 0 24px; font-size:13px; }
   .account-summary h2 { font-size:13px; font-weight:400; color:var(--c-muted); }
   .account-number { font-size:34px; font-weight:500; margin:12px 0; font-variant-numeric:tabular-nums; }
   .account-section-heading { align-items:center; }
