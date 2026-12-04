@@ -1,12 +1,17 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import publicFounders from "../data/public-founders.json";
-import { treatise } from "../data/treatise";
+import { treatise, identityLine } from "../data/treatise";
 
 const [lead, ...propositions] = treatise;
-const leadLines = lead.text.split(/(?<=\.) /);
+const [leadFirst, ...leadRest] = lead.text.split(/(?<=\.) /);
+// "9%에서"가 % 뒤에서 줄바꿈되지 않게 붙여 둡니다.
+const leadTitle = leadFirst.replace(/%(?=\S)/g, "%\u2060");
+// Tractatus 번호: 1은 1단계, 1.1은 2단계, 1.11은 3단계입니다.
+const depthOf = (n: string) => (n.includes(".") ? 1 + n.split(".")[1].length : 1);
 const toc = [
-	...treatise.filter((item) => !item.n.includes(".") && item.n !== "5").map((item) => ({ id: `t-${item.n}`, label: `${item.n}  ${item.text.split(".")[0]}` })),
+	{ id: "t-1", label: "1–6  문제" },
+	{ id: "t-7", label: "7–13  해결" },
 	{ id: "people", label: "이 정당을 만드는 사람들" },
 	{ id: "join", label: "함께 바꿔봅시다" },
 ];
@@ -26,20 +31,20 @@ const organizerTotal = organizers.length;
 
 <Layout title="AIP · AI Party | 진짜 중요한 문제를 푸는 정치" bodyClass="luma-shell luma-home antialiased overflow-x-hidden">
 	<Fragment slot="head">
-		<meta name="description" content="정치는 쉬지 않는다. 진짜 중요한 문제만 빼고. 정치인이 조회수와 반응으로 평가받는 한 정치는 극단으로 가고, 진짜 중요한 문제는 밀립니다. AIP는 평가하는 방식을 바꿉니다." />
+		<meta name="description" content="국민연금에 내는 돈의 비율을 9%에서 한 번 올리는 데 27년이 걸렸다. 한국 정치는 진짜 중요한 문제를 늦게 붙잡는다. AIP는 정치인을 재는 잣대를 바꿔 진짜 중요한 문제를 푸는 정치를 만든다." />
 		<link rel="canonical" href="https://aiparty.kr/" />
 		<link rel="dns-prefetch" href="https://t1.daumcdn.net" />
 		<meta property="og:type" content="website" />
 		<meta property="og:url" content="https://aiparty.kr/" />
 		<meta property="og:title" content="AIP · AI Party | 진짜 중요한 문제를 푸는 정치" />
-		<meta property="og:description" content="정치는 쉬지 않는다. 진짜 중요한 문제만 빼고." />
+		<meta property="og:description" content="국민연금 보험료율을 한 번 올리는 데 27년. 진짜 중요한 문제를 푸는 정치." />
 		<meta property="og:image" content="https://aiparty.kr/og-main-v2.png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 		<meta property="og:site_name" content="AIP · AI Party" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content="AIP · AI Party | 진짜 중요한 문제를 푸는 정치" />
-		<meta name="twitter:description" content="정치는 쉬지 않는다. 진짜 중요한 문제만 빼고." />
+		<meta name="twitter:description" content="국민연금 보험료율을 한 번 올리는 데 27년. 진짜 중요한 문제를 푸는 정치." />
 		<meta name="twitter:image" content="https://aiparty.kr/og-main-v2.png" />
 	</Fragment>
 
@@ -72,7 +77,8 @@ const organizerTotal = organizers.length;
 
 		<section id="brief">
 			<div class="max-w-4xl mx-auto px-6">
-				<h1 id="t-1" class="treatise-lead"><span class="treatise-num">{lead.n}</span><span>{leadLines.map((line, index) => <>{index > 0 && <br />}{line}</>)}</span></h1>
+				<h1 id="t-1" class="treatise-lead"><span class="treatise-num">{lead.n}</span><span>{leadTitle}</span></h1>
+				<p class="treatise-lead-rest">{leadRest.join(" ")}</p>
 				<div class="mt-9 flex flex-wrap gap-3">
 					<a href="#founding-members" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-900 bg-white rounded-full hover:bg-stone-200 transition-colors tracking-[-0.14px]">발기인 되기</a>
 					<a href="https://calendar.google.com/appointments/schedules/AcZssZ3lZGCtzQccqigLkDvrFf3pcJfnFn5QDBVwRc6KwgZ6eJbQQrMSJe3v_hR4eYk1RBOIpSgTGQck" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-200 border border-stone-600 rounded-full hover:bg-white/10 transition-colors tracking-[-0.14px]">커피챗 하기</a>
@@ -84,15 +90,16 @@ const organizerTotal = organizers.length;
 			<div class="max-w-4xl mx-auto px-6">
 				<ol class="treatise">
 					{propositions.map((item) => {
-						const depth = item.n.split(".").length;
+						const depth = depthOf(item.n);
 						return (
 							<li id={depth === 1 ? `t-${item.n}` : undefined} class={`treatise-item depth-${depth}`}>
 								<span class="treatise-num">{item.n}</span>
-								<p>{item.text}{item.source && <sup><a href={`#source-${item.source}`} aria-label="출처 보기">[{item.source}]</a></sup>}</p>
+								<p>{item.text}</p>
 							</li>
 						);
 					})}
 				</ol>
+				<p class="treatise-identity">{identityLine}</p>
 			</div>
 		</section>
 
@@ -456,7 +463,6 @@ const organizerTotal = organizers.length;
 		</section>
 
 		<footer class="mt-40 max-w-6xl w-full mx-auto px-6 pb-24 flex flex-col items-center">
-			<p id="source-1" class="text-[12px] text-stone-500 dark:text-stone-400 leading-6 text-center mb-4">[1] 출처: <a href="https://www.newsis.com/view/NISX20250320_0003106817" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">뉴시스(2025.3.20)</a> · 2007년 이후 18년 만의 국민연금법 개정.</p>
 			<p class="text-xs text-stone-400 dark:text-stone-500">&copy; 2026 AIP · AI Party</p>
 		</footer>
 		</main>
@@ -478,13 +484,15 @@ const organizerTotal = organizers.length;
 			.home-content :is(h1, h2), .home-content :is(.font-medium, .font-semibold) { color: var(--c-text); }
 			.home-content .text-white { color: var(--c-text); }
 			.home-content #join .space-y-5 { color: var(--c-muted); }
-			.home-content .treatise-lead { display: grid; grid-template-columns: 3.5rem 1fr; align-items: baseline; font-size: 34px; line-height: 1.3; letter-spacing: -1px; margin-bottom: 36px; }
+			.home-content .treatise-lead { display: grid; grid-template-columns: 3.5rem 1fr; align-items: baseline; font-size: 34px; line-height: 1.3; letter-spacing: -1px; margin-bottom: 16px; }
+			.treatise-lead-rest { margin: 0 0 32px 3.5rem; font-size: 18px; line-height: 1.75; color: var(--c-muted); word-break: keep-all; max-width: 36em; }
+			.treatise-identity { margin: 48px 0 0 3.5rem; font-size: 13px; color: var(--c-muted); }
 			.treatise-num { font-family: var(--font-mono); font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--c-muted); font-variant-numeric: tabular-nums; }
 			.treatise { display: grid; gap: 14px; }
 			.treatise-item { display: grid; grid-template-columns: 3.5rem 1fr; align-items: baseline; }
 			.treatise-item p { font-size: 16px; line-height: 1.85; color: var(--c-muted); word-break: keep-all; }
 			.treatise-item.depth-1 { margin-top: 40px; }
-			.treatise-item.depth-1 p { font-size: 22px; line-height: 1.45; font-weight: 600; letter-spacing: -.5px; color: var(--c-text); }
+			.treatise-item.depth-1 p { font-size: 19px; line-height: 1.6; font-weight: 600; letter-spacing: -.5px; color: var(--c-text); }
 			.treatise-item.depth-3 p { padding-left: 1.5rem; }
 			.treatise-item.depth-3 .treatise-num { padding-left: 0; }
 			.treatise-item sup a { text-decoration: underline; text-underline-offset: 2px; margin-left: 2px; }
@@ -551,9 +559,10 @@ const organizerTotal = organizers.length;
 			.home-content footer { margin-top: 80px; padding: 24px 0 64px; border-top: 1px solid var(--c-border); }
 			:global(.dark) .home-content .founder-card { border-color: var(--c-border); }
 			@media (max-width: 720px) {
-				.home-content .treatise-lead { font-size: 27px; grid-template-columns: 2.75rem 1fr; }
+				.home-content .treatise-lead { font-size: 25px; grid-template-columns: 2.75rem 1fr; }
+				.treatise-lead-rest, .treatise-identity { margin-left: 2.75rem; font-size: 16px; }
 				.treatise-item { grid-template-columns: 2.75rem 1fr; }
-				.treatise-item.depth-1 p { font-size: 19px; }
+				.treatise-item.depth-1 p { font-size: 17px; }
 				.treatise-item.depth-3 p { padding-left: 1rem; }
 				.home-nav-inner { display: flex; flex-direction: row; align-items: center; gap: 12px; padding-block: 10px; }
 				.home-nav { width: auto; flex: 1; grid-column: auto; justify-content: flex-end; gap: 14px; }
