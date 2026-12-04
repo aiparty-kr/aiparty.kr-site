@@ -1,14 +1,14 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import publicFounders from "../data/public-founders.json";
+import { treatise } from "../data/treatise";
 
+const [lead, ...propositions] = treatise;
+const leadLines = lead.text.split(/(?<=\.) /);
 const toc = [
-	{ id: "system", label: "01 잘못된 성적표" },
-	{ id: "vision", label: "02 밀려나는 진짜 문제" },
-	{ id: "platform", label: "03 새 성적표" },
-	{ id: "axis", label: "04 사람은 두 편이 아닙니다" },
-	{ id: "people", label: "05 이 정당을 만드는 사람들" },
-	{ id: "join", label: "06 함께 바꿔봅시다" },
+	...treatise.filter((item) => !item.n.includes(".") && item.n !== "5").map((item) => ({ id: `t-${item.n}`, label: `${item.n}  ${item.text.split(".")[0]}` })),
+	{ id: "people", label: "이 정당을 만드는 사람들" },
+	{ id: "join", label: "함께 바꿔봅시다" },
 ];
 
 // 얼굴 이미지를 받은 뒤 프로필을 재확인하고 공개합니다.
@@ -43,7 +43,7 @@ const organizerTotal = organizers.length;
 		<meta name="twitter:image" content="https://aiparty.kr/og-main-v2.png" />
 	</Fragment>
 
-	<a href="#system" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-stone-900 dark:focus:bg-stone-100 focus:text-white dark:focus:text-stone-900 focus:px-4 focus:py-2 focus:rounded-full focus:text-sm">본문으로 건너뛰기</a>
+	<a href="#treatise" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-stone-900 dark:focus:bg-stone-100 focus:text-white dark:focus:text-stone-900 focus:px-4 focus:py-2 focus:rounded-full focus:text-sm">본문으로 건너뛰기</a>
 
 	<!-- 상단 바 -->
 	<header class="c-header home-header">
@@ -72,12 +72,7 @@ const organizerTotal = organizers.length;
 
 		<section id="brief">
 			<div class="max-w-4xl mx-auto px-6">
-				<h1 class="font-semibold mb-8 text-stone-800 dark:text-stone-300 leading-[1.35] tracking-[-0.7px] text-balance">정치인은 무엇으로 평가받을까요?</h1>
-				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p>조회수, 좋아요, 댓글.</p>
-					<p class="text-stone-800 dark:text-stone-300 font-medium">잘못된 성적표입니다.</p>
-					<p>AIP는 성적표부터 바꿉니다.<br/>진짜 중요한 문제를 푸는 정치를 위해서.</p>
-				</div>
+				<h1 id="t-1" class="treatise-lead"><span class="treatise-num">{lead.n}</span><span>{leadLines.map((line, index) => <>{index > 0 && <br />}{line}</>)}</span></h1>
 				<div class="mt-9 flex flex-wrap gap-3">
 					<a href="#founding-members" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-900 bg-white rounded-full hover:bg-stone-200 transition-colors tracking-[-0.14px]">발기인 되기</a>
 					<a href="https://calendar.google.com/appointments/schedules/AcZssZ3lZGCtzQccqigLkDvrFf3pcJfnFn5QDBVwRc6KwgZ6eJbQQrMSJe3v_hR4eYk1RBOIpSgTGQck" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-200 border border-stone-600 rounded-full hover:bg-white/10 transition-colors tracking-[-0.14px]">커피챗 하기</a>
@@ -85,52 +80,19 @@ const organizerTotal = organizers.length;
 			</div>
 		</section>
 
-		<section id="system" class="mt-24">
+		<section id="treatise" aria-label="AIP 논고">
 			<div class="max-w-4xl mx-auto px-6">
-				<h2 class="font-semibold mb-8 text-[28px] sm:text-[36px] text-stone-900 dark:text-stone-100 leading-[1.3] tracking-[-0.32px] text-balance">잘못된 성적표</h2>
-				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p>정치는 들리는 목소리를 듣습니다.<br/>댓글, 영상, 항의 전화.</p>
-					<p>대부분의 사람은 바빠서 말하지 않습니다.<br/>그래서 들리는 목소리는 적은 사람들의 것입니다.</p>
-					<p>상대를 적으로 모는 센 말이 더 멀리 퍼집니다.<br/>쇼츠와 알고리즘은 그 말을 맨 위에 올립니다.</p>
-					<p class="text-stone-900 dark:text-stone-100 font-medium">반응이 성적이 되면, 정치는 극단으로 갑니다.</p>
-				</div>
-			</div>
-		</section>
-
-		<section id="vision" class="mt-24">
-			<div class="max-w-4xl mx-auto px-6">
-				<h2 class="text-[28px] sm:text-[36px] font-semibold text-stone-800 dark:text-stone-300 leading-[1.3] tracking-[-0.32px] mb-8 text-balance">밀려나는 진짜 문제</h2>
-				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p>검수완박, 내란, 부정선거.<br/>누가 옳은지는 법원이 가립니다.<br/>그사이 국회의 시간은 지난 싸움에 쓰입니다.</p>
-					<p>교육을 바꾸는 일, 기술 발전을 돕는 일은<br/>중요한 만큼 다뤄지지 않습니다.<br/>연금개혁은 18년이 걸렸습니다. <sup><a href="#source-1" class="underline underline-offset-2" aria-label="연금개혁 출처 보기">[1]</a></sup></p>
-					<p class="text-stone-800 dark:text-stone-300 font-medium">잘못된 성적표 아래에서 정치는<br/>진짜 중요한 문제를 다루지 못합니다.</p>
-				</div>
-			</div>
-		</section>
-
-		<section id="platform" class="mt-24 bg-stone-50 dark:bg-white/[0.03] py-20">
-			<div class="max-w-4xl mx-auto px-6">
-				<h2 class="text-[28px] sm:text-[36px] font-semibold text-stone-800 dark:text-stone-300 leading-[1.3] tracking-[-0.32px] mb-8 text-balance">새 성적표</h2>
-				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p>나만을 위해 일하는 AI 비서가<br/>법안과 예산을 대신 읽고 나에게 묻습니다.<br/>결정은 사람이 합니다.</p>
-					<p>나의 뜻은 문제마다 한 사람 한 몫으로 셉니다.<br/>좋아요와 댓글 수는 상관없습니다.</p>
-				</div>
-				<ul class="mt-8 max-w-xl space-y-2 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px]">
-					<li>모인 뜻과 다르게 정하면, 이유를 공개합니다.</li>
-					<li>다음 선거에서 시민이 그 기록을 봅니다.</li>
-					<li>AIP 의원부터 약속합니다.</li>
-				</ul>
-			</div>
-		</section>
-
-		<section id="axis" class="mt-24">
-			<div class="max-w-4xl mx-auto px-6">
-				<h2 class="text-[28px] sm:text-[36px] font-semibold text-stone-800 dark:text-stone-300 leading-[1.3] tracking-[-0.32px] mb-8 text-balance">사람은 두 편이 아닙니다</h2>
-				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p>한 사람의 생각도 문제마다 다릅니다.<br/>세금은 이쪽, 교육은 저쪽일 수 있습니다.</p>
-					<p>뜻을 문제마다 세면, 두 편으로만 보이던 사람들이<br/>자기 생각을 가진 사람들로 보입니다.</p>
-					<p class="text-stone-800 dark:text-stone-300 font-medium">그래야 자기만의 길을 가는 사람이 성공하는 나라가 됩니다.</p>
-				</div>
+				<ol class="treatise">
+					{propositions.map((item) => {
+						const depth = item.n.split(".").length;
+						return (
+							<li id={depth === 1 ? `t-${item.n}` : undefined} class={`treatise-item depth-${depth}`}>
+								<span class="treatise-num">{item.n}</span>
+								<p>{item.text}{item.source && <sup><a href={`#source-${item.source}`} aria-label="출처 보기">[{item.source}]</a></sup>}</p>
+							</li>
+						);
+					})}
+				</ol>
 			</div>
 		</section>
 
@@ -184,7 +146,7 @@ const organizerTotal = organizers.length;
 			<div class="max-w-4xl mx-auto px-6">
 				<h2 class="text-[28px] sm:text-[36px] font-semibold text-white leading-[1.3] tracking-[-0.32px] mb-8 text-balance">함께 바꿔봅시다</h2>
 				<div class="space-y-5 text-[16px] text-stone-300 leading-8 tracking-[-0.16px] max-w-xl">
-					<p class="text-white font-medium">2028년 총선,<br/>새 성적표를 약속한 사람들이 국회에 들어갑니다.</p>
+					<p class="text-white font-medium">2028년 총선,<br/>이 약속을 지킬 사람들이 국회에 들어갑니다.</p>
 					<p>발기인에게는 당비도, 행사 참석 의무도 없습니다.</p>
 					<p>진짜 중요한 문제를 푸는 정치에<br/>이름 하나 보태 주세요.</p>
 				</div>
@@ -516,6 +478,16 @@ const organizerTotal = organizers.length;
 			.home-content :is(h1, h2), .home-content :is(.font-medium, .font-semibold) { color: var(--c-text); }
 			.home-content .text-white { color: var(--c-text); }
 			.home-content #join .space-y-5 { color: var(--c-muted); }
+			.home-content .treatise-lead { display: grid; grid-template-columns: 3.5rem 1fr; align-items: baseline; font-size: 34px; line-height: 1.3; letter-spacing: -1px; margin-bottom: 36px; }
+			.treatise-num { font-family: var(--font-mono); font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+			.treatise { display: grid; gap: 14px; }
+			.treatise-item { display: grid; grid-template-columns: 3.5rem 1fr; align-items: baseline; }
+			.treatise-item p { font-size: 16px; line-height: 1.85; color: var(--c-muted); word-break: keep-all; }
+			.treatise-item.depth-1 { margin-top: 40px; }
+			.treatise-item.depth-1 p { font-size: 22px; line-height: 1.45; font-weight: 600; letter-spacing: -.5px; color: var(--c-text); }
+			.treatise-item.depth-3 p { padding-left: 1.5rem; }
+			.treatise-item.depth-3 .treatise-num { padding-left: 0; }
+			.treatise-item sup a { text-decoration: underline; text-underline-offset: 2px; margin-left: 2px; }
 			.home-content h1, .home-content h2 { font-weight: 600; letter-spacing: -.7px; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
 			.home-content :is(h1, h2) { font-size: 26px; line-height: 1.35; }
 			.home-content p { text-wrap: pretty; word-break: keep-all; overflow-wrap: anywhere; }
@@ -527,6 +499,7 @@ const organizerTotal = organizers.length;
 			.home-content [class*="divide-"] > * + * { border-color: var(--c-border); }
 			.home-content :is(div, section)[class*="bg-stone-8"] { background: var(--c-border); }
 			.home-content #brief { margin-top: 0; }
+			.home-content #treatise { margin-top: 24px; }
 			.home-content > section .space-y-5 { line-height: 1.9; }
 			.organizer-carousel { margin-top: 28px; }
 			.organizer-controls { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
@@ -578,6 +551,10 @@ const organizerTotal = organizers.length;
 			.home-content footer { margin-top: 80px; padding: 24px 0 64px; border-top: 1px solid var(--c-border); }
 			:global(.dark) .home-content .founder-card { border-color: var(--c-border); }
 			@media (max-width: 720px) {
+				.home-content .treatise-lead { font-size: 27px; grid-template-columns: 2.75rem 1fr; }
+				.treatise-item { grid-template-columns: 2.75rem 1fr; }
+				.treatise-item.depth-1 p { font-size: 19px; }
+				.treatise-item.depth-3 p { padding-left: 1rem; }
 				.home-nav-inner { display: flex; flex-direction: row; align-items: center; gap: 12px; padding-block: 10px; }
 				.home-nav { width: auto; flex: 1; grid-column: auto; justify-content: flex-end; gap: 14px; }
 				.home-nav a { font-size: 11px; white-space: nowrap; }
