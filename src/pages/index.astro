@@ -8,7 +8,8 @@ const toc = [
 	{ id: "platform", label: "03 우리가 없앨 장애물" },
 	{ id: "axis", label: "04 기술에는 좌우가 없습니다" },
 	{ id: "people", label: "05 이 정당을 만드는 사람들" },
-	{ id: "join", label: "06 함께 바꿔봅시다" },
+	{ id: "pick", label: "06 낡은 규제 줍기" },
+	{ id: "join", label: "07 함께 바꿔봅시다" },
 ];
 
 // 얼굴 이미지를 받은 뒤 프로필을 재확인하고 공개합니다.
@@ -51,6 +52,7 @@ const organizerTotal = organizers.length;
 			<a href="/" class="c-brand"><img src="/favicon.svg" width="28" height="28" alt="" />AIP · AI Party</a>
 			<nav aria-label="커뮤니티" class="c-nav home-nav">
 				<button id="toc-toggle" type="button" class="home-toc-toggle" aria-label="목차 열기" aria-expanded="false" aria-controls="toc-overlay">소개 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+				<a href="/pick">규제 줍기</a>
 				<a href="/dashboard">발기인 현황</a>
 				<a href="/auth" data-community-auth>로그인</a>
 			</nav>
@@ -79,6 +81,7 @@ const organizerTotal = organizers.length;
 					<p>자기만의 길을 가는 사람도 성공하는 나라를 만듭니다.</p>
 				</div>
 				<div class="mt-9 flex flex-wrap gap-3">
+					<a href="/pick" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-white bg-stone-900 dark:text-stone-900 dark:bg-white rounded-full hover:opacity-80 transition-opacity tracking-[-0.14px]">낡은 규제 줍기</a>
 					<a href="#founding-members" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-900 bg-white rounded-full hover:bg-stone-200 transition-colors tracking-[-0.14px]">발기인 되기</a>
 					<a href="https://calendar.google.com/appointments/schedules/AcZssZ3lZGCtzQccqigLkDvrFf3pcJfnFn5QDBVwRc6KwgZ6eJbQQrMSJe3v_hR4eYk1RBOIpSgTGQck" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-200 border border-stone-600 rounded-full hover:bg-white/10 transition-colors tracking-[-0.14px]">커피챗 하기</a>
 				</div>
@@ -180,6 +183,22 @@ const organizerTotal = organizers.length;
 					</div>
 				)}
 				{showOrganizerProfiles && organizerTotal > 0 && <p class="mt-8 text-[15px] text-stone-600 dark:text-stone-400">공개 동의한 발기인 <strong class="text-stone-900 dark:text-stone-100">{organizerTotal}명</strong></p>}
+			</div>
+		</section>
+
+		<section id="pick" class="mt-24">
+			<div class="max-w-4xl mx-auto px-6">
+				<h2 class="text-[28px] sm:text-[36px] font-semibold text-stone-800 dark:text-stone-300 leading-[1.3] tracking-[-0.32px] mb-8 text-balance">낡은 규제 줍기</h2>
+				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
+					<p class="text-stone-900 dark:text-stone-100 font-medium">내 길을 막은 규칙, 하나만 주워 주세요.</p>
+					<p>무엇을 하려다 어떤 규칙에 막혔는지 1분이면 적을 수 있습니다.<br/>이름이나 연락처는 받지 않습니다.</p>
+					<p>모인 규칙은 AIP가 공약을 만드는 재료가 됩니다.<br/>어느 분야에서 몇 개가 모였는지 그대로 공개합니다.</p>
+				</div>
+				<p class="mt-8 text-[15px] text-stone-600 dark:text-stone-400">지금까지 주운 낡은 규제 <strong id="home-pick-total" class="text-stone-900 dark:text-stone-100">—</strong></p>
+				<div class="mt-6 flex flex-wrap gap-3">
+					<a href="/pick" class="c-button">규칙 하나 줍기</a>
+					<a href="/pick#news" class="c-button c-button-secondary">소식 받기</a>
+				</div>
 			</div>
 		</section>
 
@@ -1049,6 +1068,13 @@ const organizerTotal = organizers.length;
 				document.getElementById('founder-form-loading').hidden = true;
 				submitBtn.disabled = false;
 			});
+		</script>
+		<script type="module" is:inline>
+			import { supabase } from '/community/client.js';
+			try {
+				const { data, error } = await supabase.rpc('rule_pickup_stats');
+				if (!error && Number.isSafeInteger(data?.total)) document.getElementById('home-pick-total').textContent = `${new Intl.NumberFormat('ko-KR').format(data.total)}개`;
+			} catch { /* The counter is decoration; the link still works. */ }
 		</script>
 		<script type="module" src="/community/nav.js" is:inline></script>
 </Layout>
