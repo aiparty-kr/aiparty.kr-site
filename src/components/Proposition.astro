@@ -1,0 +1,41 @@
+---
+import type { Proposition } from "../data/treatise";
+
+interface Props { item: Proposition; depth: number; known: Set<string> }
+const { item, depth, known } = Astro.props;
+
+// 괄호 안의 번호 목록 "(1, 1.2)"만 앞선 명제로 잇는 링크로 바꿉니다.
+const REF = /\((\d+(?:\.\d+)?(?:, \d+(?:\.\d+)?)*)\)/g;
+const parts: Array<{ text: string } | { refs: string[] }> = [];
+let last = 0;
+for (const match of item.text.matchAll(REF)) {
+	parts.push({ text: item.text.slice(last, match.index) });
+	parts.push({ refs: match[1].split(", ") });
+	last = (match.index ?? 0) + match[0].length;
+}
+parts.push({ text: item.text.slice(last) });
+const anchor = (n: string) => `p-${n.replace(".", "-")}`;
+---
+<div id={anchor(item.n)} class={`treatise-item depth-${depth}`}>
+	<span class="treatise-num">{item.n}</span>
+	<p>{parts.map((part) => "text" in part ? part.text : <>({part.refs.map((ref, index) => <>{index > 0 && ", "}{known.has(ref) ? <a href={`#${anchor(ref)}`} class="treatise-ref">{ref}</a> : ref}</>)})</>)}</p>
+</div>
+
+<style>
+	.treatise-item { display: grid; grid-template-columns: 3.5rem 1fr; align-items: baseline; scroll-margin-top: 90px; border-radius: 6px; }
+	.treatise-num { font-family: var(--font-mono); font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+	.treatise-item p { font-size: 15px; line-height: 1.85; color: var(--c-muted); word-break: keep-all; overflow-wrap: anywhere; }
+	.depth-1 p { font-size: 19px; line-height: 1.6; font-weight: 600; letter-spacing: -.5px; color: var(--c-text); }
+	.depth-3 p { padding-left: 1.25rem; }
+	.depth-4 p { padding-left: 2.5rem; }
+	.treatise-item:target { background: var(--c-surface); box-shadow: 0 0 0 8px var(--c-surface); }
+	.treatise-ref { text-decoration: underline; text-decoration-color: var(--c-border); text-underline-offset: 3px; }
+	.treatise-ref:hover { color: var(--c-text); }
+	@media (max-width: 720px) {
+		.treatise-item { grid-template-columns: 3rem 1fr; }
+		.depth-1 { grid-template-columns: 2.75rem 1fr; }
+		.depth-1 p { font-size: 17px; }
+		.depth-3 p { padding-left: .75rem; }
+		.depth-4 p { padding-left: 1.5rem; }
+	}
+</style>
