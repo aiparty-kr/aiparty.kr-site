@@ -1,0 +1,37 @@
+---
+import type { Proposition as Item } from "../data/treatise";
+import Proposition from "./Proposition.astro";
+import { depthOf } from "../data/treatise-view";
+
+interface Props {
+	items: Item[];
+	all: Item[];
+	fullPath?: string;
+}
+
+const { items, all, fullPath } = Astro.props;
+const shown = new Set(items.map((item) => item.n));
+const allNumbers = new Set(all.map((item) => item.n));
+// 큰 번호(0, 1, 2 …)마다 한 장으로 묶고, 장 사이에 선을 긋습니다. 논고 PDF와 같은 모양입니다.
+const chapters = items
+	.filter((item) => !item.n.includes("."))
+	.map((top) => ({ top, rest: items.filter((item) => item.n.startsWith(`${top.n}.`)) }));
+---
+
+<div class="t-body">
+	{chapters.map(({ top, rest }) => (
+		<div class="t-chapter" id={`t-${top.n}`}>
+			<Proposition item={top} depth={1} shown={shown} all={allNumbers} fullPath={fullPath} />
+			{rest.map((item) => <Proposition item={item} depth={depthOf(item.n)} shown={shown} all={allNumbers} fullPath={fullPath} />)}
+		</div>
+	))}
+</div>
+
+<style>
+	.t-body { --t-num: #2b5cc8; }
+	:global(.dark) .t-body { --t-num: #8eaaf2; }
+	.t-chapter { display: grid; gap: 9px; padding: 26px 0; border-top: 1px solid var(--c-border); scroll-margin-top: 70px; }
+	.t-chapter:first-child { border-top: 0; padding-top: 0; }
+	#t-0 { gap: 4px; }
+	#t-0 :global(.t-item) { font-size: 14px; font-weight: 400; color: var(--c-muted); }
+</style>
