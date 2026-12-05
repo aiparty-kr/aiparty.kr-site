@@ -7,8 +7,8 @@ import Proposition from "../components/Proposition.astro";
 // Tractatus 번호: 1은 1단계, 1.1과 1.01은 2단계, 1.11과 5.011은 3단계입니다.
 const depthOf = (n: string) => (n.includes(".") ? 1 + Math.max(1, n.split(".")[1].replace(/^0+/, "").length) : 1);
 const known = new Set(treatise.map((item) => item.n));
-// 큰 번호 여덟 문장(1~8)은 늘 보이고, 그 아래 번호는 펼쳐 읽습니다.
-// 0번(번호 읽는 법과 낱말 풀이)은 본문 끝에 접어 둡니다. 본문 괄호의 (0.5) 같은 번호가 그리로 갑니다.
+// 큰 번호 문장(1, 2, 3 …)은 늘 보이고, 그 아래 번호는 펼쳐 읽습니다.
+// 0번(번호 읽는 법)은 본문 끝에 접어 둡니다.
 const withRest = (top: (typeof treatise)[number]) => ({ top, rest: treatise.filter((item) => item.n.startsWith(`${top.n}.`)) });
 const tops = treatise.filter((item) => !item.n.includes("."));
 const preface = tops.filter((top) => top.n === "0").map(withRest)[0];
@@ -111,7 +111,7 @@ const organizerTotal = organizers.length;
 				{preface && (
 					<div class="treatise-group" id="t-0">
 						<details class="treatise-more treatise-preface">
-							<summary>0 번호 읽는 법과 낱말 · 명제 {preface.rest.length + 1}개</summary>
+							<summary>0 번호 읽는 법 · 명제 {preface.rest.length + 1}개</summary>
 							<div class="treatise">
 								{[preface.top, ...preface.rest].map((item) => <Proposition item={item} depth={depthOf(item.n)} known={known} />)}
 							</div>
