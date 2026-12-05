@@ -7,10 +7,12 @@ import Proposition from "../components/Proposition.astro";
 // Tractatus 번호: 1은 1단계, 1.1과 1.01은 2단계, 1.11과 5.011은 3단계입니다.
 const depthOf = (n: string) => (n.includes(".") ? 1 + Math.max(1, n.split(".")[1].replace(/^0+/, "").length) : 1);
 const known = new Set(treatise.map((item) => item.n));
-// 큰 번호 아홉 문장은 늘 보이고, 그 아래 번호는 펼쳐 읽습니다.
-const groups = treatise
-	.filter((item) => !item.n.includes("."))
-	.map((top) => ({ top, rest: treatise.filter((item) => item.n.startsWith(`${top.n}.`)) }));
+// 큰 번호 여덟 문장(1~8)은 늘 보이고, 그 아래 번호는 펼쳐 읽습니다.
+// 0번(번호 읽는 법과 낱말 풀이)은 본문 끝에 접어 둡니다. 본문 괄호의 (0.5) 같은 번호가 그리로 갑니다.
+const withRest = (top: (typeof treatise)[number]) => ({ top, rest: treatise.filter((item) => item.n.startsWith(`${top.n}.`)) });
+const tops = treatise.filter((item) => !item.n.includes("."));
+const preface = tops.filter((top) => top.n === "0").map(withRest)[0];
+const groups = tops.filter((top) => top.n !== "0").map(withRest);
 const lead = groups[0].top;
 const shorten = (text: string) => {
 	const first = text.split(/[.,(]/)[0].trim();
@@ -37,20 +39,20 @@ const organizerTotal = organizers.length;
 
 <Layout title="AIP · AI Party | 자기만의 길을 가는 사람이 성공하는 나라" bodyClass="luma-shell luma-home antialiased overflow-x-hidden">
 	<Fragment slot="head">
-		<meta name="description" content="사람들은 서로 다르다. 극단화된 정치에 대한 AIP의 논고. 목소리가 큰 사람도 한 몫, 바쁜 사람도 한 몫인 민주주의 V2." />
+		<meta name="description" content="사람들은 서로 다르다. AIP의 「민주주의 2.0에 대한 논고」. 목소리 큰 소수도 한 몫, 바쁜 다수도 한 몫." />
 		<link rel="canonical" href="https://aiparty.kr/" />
 		<link rel="dns-prefetch" href="https://t1.daumcdn.net" />
 		<meta property="og:type" content="website" />
 		<meta property="og:url" content="https://aiparty.kr/" />
 		<meta property="og:title" content="AIP · AI Party | 자기만의 길을 가는 사람이 성공하는 나라" />
-		<meta property="og:description" content="사람들은 서로 다르다. 극단화된 정치에 대한 AIP의 논고." />
+		<meta property="og:description" content="사람들은 서로 다르다. AIP의 「민주주의 2.0에 대한 논고」." />
 		<meta property="og:image" content="https://aiparty.kr/og-main-v2.png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 		<meta property="og:site_name" content="AIP · AI Party" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content="AIP · AI Party | 자기만의 길을 가는 사람이 성공하는 나라" />
-		<meta name="twitter:description" content="사람들은 서로 다르다. 극단화된 정치에 대한 AIP의 논고." />
+		<meta name="twitter:description" content="사람들은 서로 다르다. AIP의 「민주주의 2.0에 대한 논고」." />
 		<meta name="twitter:image" content="https://aiparty.kr/og-main-v2.png" />
 	</Fragment>
 
@@ -76,7 +78,7 @@ const organizerTotal = organizers.length;
 	<main class="home-content">
 		<aside data-referral-invite hidden class="bg-stone-100 dark:bg-white/5 border-b border-stone-200 dark:border-white/10 px-6 py-5">
 			<div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-4">
-				<div><p class="text-[15px] font-medium">자기만의 길을 가는 사람이 성공하는 나라.</p><p class="text-[12px] text-stone-500 dark:text-stone-400 mt-1">목소리가 큰 사람도 한 몫, 바쁜 사람도 한 몫.</p></div>
+				<div><p class="text-[15px] font-medium">자기만의 길을 가는 사람이 성공하는 나라.</p><p class="text-[12px] text-stone-500 dark:text-stone-400 mt-1">목소리 큰 소수도 한 몫, 바쁜 다수도 한 몫.</p></div>
 					<a href="#founding-members" class="c-button">발기인 되기</a>
 			</div>
 		</aside>
@@ -106,6 +108,16 @@ const organizerTotal = organizers.length;
 						)}
 					</div>
 				))}
+				{preface && (
+					<div class="treatise-group" id="t-0">
+						<details class="treatise-more treatise-preface">
+							<summary>0 번호 읽는 법과 낱말 · 명제 {preface.rest.length + 1}개</summary>
+							<div class="treatise">
+								{[preface.top, ...preface.rest].map((item) => <Proposition item={item} depth={depthOf(item.n)} known={known} />)}
+							</div>
+						</details>
+					</div>
+				)}
 			</div>
 		</section>
 
@@ -159,7 +171,7 @@ const organizerTotal = organizers.length;
 			<div class="max-w-4xl mx-auto px-6">
 				<h2 class="text-[28px] sm:text-[36px] font-semibold text-white leading-[1.3] tracking-[-0.32px] mb-8 text-balance">함께 바꿔봅시다</h2>
 				<div class="space-y-5 text-[16px] text-stone-300 leading-8 tracking-[-0.16px] max-w-xl">
-					<p class="text-white font-medium">2028년 총선,<br/>민주주의 V2를 만들 사람들이 국회에 들어갑니다.</p>
+					<p class="text-white font-medium">2028년 총선,<br/>민주주의 2.0을 만들 사람들이 국회에 들어갑니다.</p>
 					<p>발기인에게는 당비도, 행사 참석 의무도 없습니다.</p>
 					<p>자기만의 길을 가는 사람이 성공하는 나라에<br/>이름 하나 보태 주세요.</p>
 				</div>
@@ -496,6 +508,7 @@ const organizerTotal = organizers.length;
 			.treatise { display: grid; gap: 12px; padding-top: 16px; }
 			.treatise-more { margin: 10px 0 0 3.5rem; }
 			.treatise-group:first-child .treatise-more { margin-top: 0; }
+			.treatise-preface :global(.depth-1 p) { font-size: 15px; font-weight: 400; color: var(--c-muted); }
 			.treatise-more > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 13px; color: var(--c-muted); cursor: pointer; list-style: none; }
 			.treatise-more > summary::-webkit-details-marker { display: none; }
 			.treatise-more > summary::before { content: "+"; font-family: var(--font-mono); width: 1em; }
