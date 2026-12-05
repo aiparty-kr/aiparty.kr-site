@@ -7,13 +7,14 @@ import { abridge } from "../data/treatise-view";
 
 // 첫 화면에는 논고 축약본(두 단계까지)을 처음부터 펼쳐 둡니다. 전문은 /treatise에 있습니다.
 const abridged = abridge(treatise);
-const chapters = treatise.filter((item) => !item.n.includes(".") && item.n !== "0");
+// 0장은 요지입니다(v21부터). 목차에서는 "요지"로 줄여 보여 줍니다.
+const chapters = treatise.filter((item) => !item.n.includes("."));
 const shorten = (text: string) => {
 	const first = text.split(/[.,(]/)[0].trim();
 	return first.length > 18 ? `${first.slice(0, 17)}…` : first;
 };
 const toc = [
-	...chapters.map((top) => ({ id: `t-${top.n}`, label: `${top.n}  ${shorten(top.text)}` })),
+	...chapters.map((top) => ({ id: `t-${top.n}`, label: `${top.n}  ${top.n === "0" ? "요지" : shorten(top.text)}` })),
 	{ id: "people", label: "이 정당을 만드는 사람들" },
 	{ id: "join", label: "함께 바꿔봅시다" },
 ];
