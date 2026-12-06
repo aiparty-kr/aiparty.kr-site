@@ -1,14 +1,21 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import publicFounders from "../data/public-founders.json";
+import { treatise } from "../data/treatise";
+import Treatise from "../components/Treatise.astro";
+import { abridge } from "../data/treatise-view";
 
+// 첫 화면에는 논고 축약본(두 단계까지)을 처음부터 펼쳐 둡니다. 전문은 /treatise에 있습니다.
+const abridged = abridge(treatise);
+const chapters = treatise.filter((item) => !item.n.includes(".") && item.n !== "0");
+const shorten = (text: string) => {
+	const first = text.split(/[.,(]/)[0].trim();
+	return first.length > 18 ? `${first.slice(0, 17)}…` : first;
+};
 const toc = [
-	{ id: "system", label: "01 지금의 대한민국" },
-	{ id: "vision", label: "02 왜 바뀌지 않을까요" },
-	{ id: "platform", label: "03 우리가 없앨 장애물" },
-	{ id: "axis", label: "04 기술에는 좌우가 없습니다" },
-	{ id: "people", label: "05 이 정당을 만드는 사람들" },
-	{ id: "join", label: "06 함께 바꿔봅시다" },
+	...chapters.map((top) => ({ id: `t-${top.n}`, label: `${top.n}  ${shorten(top.text)}` })),
+	{ id: "people", label: "이 정당을 만드는 사람들" },
+	{ id: "join", label: "함께 바꿔봅시다" },
 ];
 
 // 얼굴 이미지를 받은 뒤 프로필을 재확인하고 공개합니다.
@@ -24,26 +31,26 @@ const organizers = publicFounders.map(person => ({
 const organizerTotal = organizers.length;
 ---
 
-<Layout title="AIP · AI Party | 연구자와 창업가가 제대로 대우받는 나라" bodyClass="luma-shell luma-home antialiased overflow-x-hidden">
+<Layout title="AIP · AI Party | 자기만의 길을 가는 사람이 성공하는 나라" bodyClass="luma-shell luma-home antialiased overflow-x-hidden">
 	<Fragment slot="head">
-		<meta name="description" content="AI 시대, 대한민국이 살아남을 수 있을까요? 우리는 그 답이 창업과 연구에 있다고 믿습니다. 연구자와 창업가가 제대로 대우받는 나라, 자기만의 길을 가는 사람도 성공하는 나라를 만듭니다." />
+		<meta name="description" content="사람들은 서로 다르다. AIP의 「민주주의 2.0에 대한 논고」. 목소리 큰 소수도 한 몫, 바쁜 다수도 한 몫." />
 		<link rel="canonical" href="https://aiparty.kr/" />
 		<link rel="dns-prefetch" href="https://t1.daumcdn.net" />
 		<meta property="og:type" content="website" />
 		<meta property="og:url" content="https://aiparty.kr/" />
-		<meta property="og:title" content="AIP · AI Party | 연구자와 창업가가 제대로 대우받는 나라" />
-		<meta property="og:description" content="연구자와 창업가가 제대로 대우받는 나라. 자기만의 길을 가는 사람도 성공하는 나라를 만듭니다." />
+		<meta property="og:title" content="AIP · AI Party | 자기만의 길을 가는 사람이 성공하는 나라" />
+		<meta property="og:description" content="사람들은 서로 다르다. AIP의 「민주주의 2.0에 대한 논고」." />
 		<meta property="og:image" content="https://aiparty.kr/og-main-v2.png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 		<meta property="og:site_name" content="AIP · AI Party" />
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content="AIP · AI Party | 연구자와 창업가가 제대로 대우받는 나라" />
-		<meta name="twitter:description" content="연구자와 창업가가 제대로 대우받는 나라. 자기만의 길을 가는 사람도 성공하는 나라를 만듭니다." />
+		<meta name="twitter:title" content="AIP · AI Party | 자기만의 길을 가는 사람이 성공하는 나라" />
+		<meta name="twitter:description" content="사람들은 서로 다르다. AIP의 「민주주의 2.0에 대한 논고」." />
 		<meta name="twitter:image" content="https://aiparty.kr/og-main-v2.png" />
 	</Fragment>
 
-	<a href="#system" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-stone-900 dark:focus:bg-stone-100 focus:text-white dark:focus:text-stone-900 focus:px-4 focus:py-2 focus:rounded-full focus:text-sm">본문으로 건너뛰기</a>
+	<a href="#treatise" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-stone-900 dark:focus:bg-stone-100 focus:text-white dark:focus:text-stone-900 focus:px-4 focus:py-2 focus:rounded-full focus:text-sm">본문으로 건너뛰기</a>
 
 	<!-- 상단 바 -->
 	<header class="c-header home-header">
@@ -65,75 +72,25 @@ const organizerTotal = organizers.length;
 	<main class="home-content">
 		<aside data-referral-invite hidden class="bg-stone-100 dark:bg-white/5 border-b border-stone-200 dark:border-white/10 px-6 py-5">
 			<div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-4">
-				<div><p class="text-[15px] font-medium">연구자와 창업가가 제대로 대우받는 나라.</p><p class="text-[12px] text-stone-500 dark:text-stone-400 mt-1">자기만의 길을 가는 사람도 성공하는 나라를 만듭니다.</p></div>
+				<div><p class="text-[15px] font-medium">자기만의 길을 가는 사람이 성공하는 나라.</p><p class="text-[12px] text-stone-500 dark:text-stone-400 mt-1">목소리 큰 소수도 한 몫, 바쁜 다수도 한 몫.</p></div>
 					<a href="#founding-members" class="c-button">발기인 되기</a>
 			</div>
 		</aside>
 
 		<section id="brief">
 			<div class="max-w-4xl mx-auto px-6">
-				<h1 class="font-semibold mb-8 text-stone-800 dark:text-stone-300 leading-[1.35] tracking-[-0.7px] text-balance">AI 시대, 대한민국이 살아남을 수 있을까요?</h1>
-				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p>우리는 그 답이 창업과 연구에 있다고 믿습니다.</p>
-					<p class="text-stone-800 dark:text-stone-300 font-medium">연구자와 창업가가 제대로 대우받는 나라.</p>
-					<p>자기만의 길을 가는 사람도 성공하는 나라를 만듭니다.</p>
-				</div>
-				<div class="mt-9 flex flex-wrap gap-3">
+				<h1 class="t-title">민주주의 2.0에 대한 논고</h1>
+				<div class="mt-6 flex flex-wrap gap-3">
 					<a href="#founding-members" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-900 bg-white rounded-full hover:bg-stone-200 transition-colors tracking-[-0.14px]">발기인 되기</a>
 					<a href="https://calendar.google.com/appointments/schedules/AcZssZ3lZGCtzQccqigLkDvrFf3pcJfnFn5QDBVwRc6KwgZ6eJbQQrMSJe3v_hR4eYk1RBOIpSgTGQck" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-200 border border-stone-600 rounded-full hover:bg-white/10 transition-colors tracking-[-0.14px]">커피챗 하기</a>
 				</div>
 			</div>
 		</section>
 
-		<section id="system" class="mt-24">
+		<section id="treatise" aria-label="AIP 논고 축약본">
 			<div class="max-w-4xl mx-auto px-6">
-				<h2 class="font-semibold mb-8 text-[28px] sm:text-[36px] text-stone-900 dark:text-stone-100 leading-[1.3] tracking-[-0.32px] text-balance">지금의 대한민국</h2>
-				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p class="text-stone-900 dark:text-stone-100 font-medium">남들이 가라는 길로 가야 안전한 나라.</p>
-					<p>가장 똑똑한 학생은 연구실 대신 의대를 고릅니다.<br/>논문을 잘 써도, 연구를 열심히 해도 달라지는 게 없으니까요.</p>
-					<p>창업가는 시장보다 규제를 먼저 공부합니다.<br/>그러다 결국 한국이 아니라 미국에 법인을 냅니다.</p>
-					<p class="text-stone-900 dark:text-stone-100 font-medium">이 나라에서 자기 길을 가는 건 손해입니다.</p>
-				</div>
-			</div>
-		</section>
-
-		<section id="vision" class="mt-24">
-			<div class="max-w-4xl mx-auto px-6">
-				<h2 class="text-[28px] sm:text-[36px] font-semibold text-stone-800 dark:text-stone-300 leading-[1.3] tracking-[-0.32px] mb-8 text-balance">왜 바뀌지 않을까요</h2>
-				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p class="text-stone-800 dark:text-stone-300 font-medium">연구자와 창업가의 목소리가<br/>국회에 닿지 않기 때문입니다.</p>
-					<p>정책 토론회는 보통 평일 오후 3시에 열립니다.<br/>열심히 자기 삶을 사는 사람은 갈 수 없는 시간입니다.</p>
-					<p>22대 총선 당선인 300명 중<br/>과학기술·IT 분야 출신은 7명, 약 2%입니다.<br/>법조인 출신은 61명입니다. <sup><a href="#source-1" class="underline underline-offset-2" aria-label="국회 구성 통계 출처 보기">[1]</a></sup></p>
-					<p>기술을 모르는 사람들이 기술의 규칙을 정합니다.<br/>그래서 R&D 예산은 하루아침에 깎이고,<br/>새로 생긴 규제 하나에 스타트업이 문을 닫습니다.</p>
-				</div>
-			</div>
-		</section>
-
-		<section id="platform" class="mt-24 bg-stone-50 dark:bg-white/[0.03] py-20">
-			<div class="max-w-4xl mx-auto px-6">
-				<h2 class="text-[28px] sm:text-[36px] font-semibold text-stone-800 dark:text-stone-300 leading-[1.3] tracking-[-0.32px] mb-8 text-balance">우리가 없앨 장애물</h2>
-				<ul class="max-w-xl space-y-2 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px]">
-					<li>한 해 만에 잘리는 연구 예산.</li>
-					<li>현장이 아니라 유행을 따라가는 정부 과제.</li>
-					<li>열악한 환경에서 노예처럼 연구하는 대학원생 처우.</li>
-					<li>창업할 거면 자퇴하라는 창업휴학 제한.</li>
-					<li>사업을 시작조차 할 수 없게 만드는 규제.</li>
-				</ul>
-				<div class="mt-8 space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p class="text-stone-800 dark:text-stone-300 font-medium">우리는 이미 장애물을 치우기 시작했습니다.</p>
-					<p>창업휴학 제한을 풀기 위해<br/>각 대학 창업동아리들과 함께 요청하고 있습니다.</p>
-				</div>
-			</div>
-		</section>
-
-		<section id="axis" class="mt-24">
-			<div class="max-w-4xl mx-auto px-6">
-				<h2 class="text-[28px] sm:text-[36px] font-semibold text-stone-800 dark:text-stone-300 leading-[1.3] tracking-[-0.32px] mb-8 text-balance">기술에는 좌우가 없습니다</h2>
-				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p>R&D 예산 삭감에 반대한다고 진보가 아닙니다.<br/>규제를 풀자고 이야기한다고 보수도 아닙니다.</p>
-					<p>연구자와 창업가에게 필요한 건<br/>진영이 아니라 길입니다.</p>
-					<p class="text-stone-800 dark:text-stone-300 font-medium">우리는 그 길을 막는 것들을 부수겠습니다.</p>
-				</div>
+				<Treatise items={abridged} all={treatise} fullPath="/treatise" />
+				<p class="t-full"><a href="/treatise">전문 읽기 · 명제 {treatise.length}개</a></p>
 			</div>
 		</section>
 
@@ -187,9 +144,9 @@ const organizerTotal = organizers.length;
 			<div class="max-w-4xl mx-auto px-6">
 				<h2 class="text-[28px] sm:text-[36px] font-semibold text-white leading-[1.3] tracking-[-0.32px] mb-8 text-balance">함께 바꿔봅시다</h2>
 				<div class="space-y-5 text-[16px] text-stone-300 leading-8 tracking-[-0.16px] max-w-xl">
-					<p class="text-white font-medium">2028년 총선,<br/>연구자와 창업가들이 직접 국회에 들어갑니다.</p>
+					<p class="text-white font-medium">2028년 총선,<br/>민주주의 2.0을 만들 사람들이 국회에 들어갑니다.</p>
 					<p>발기인에게는 당비도, 행사 참석 의무도 없습니다.</p>
-					<p>R&D 삭감에 반대하는 것만큼<br/>당연한 일에 이름 하나 보태는 겁니다.</p>
+					<p>자기만의 길을 가는 사람이 성공하는 나라에<br/>이름 하나 보태 주세요.</p>
 				</div>
 				<div class="mt-9 flex flex-wrap gap-3">
 					<a href="#founding-members" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-900 bg-white rounded-full hover:bg-stone-200 transition-colors tracking-[-0.14px]">발기인 되기</a>
@@ -538,7 +495,6 @@ const organizerTotal = organizers.length;
 		</section>
 
 		<footer class="mt-40 max-w-6xl w-full mx-auto px-6 pb-24 flex flex-col items-center">
-			<p id="source-1" class="text-[12px] text-stone-500 dark:text-stone-400 leading-6 text-center mb-4">[1] 출처: <a href="https://www.etnews.com/20240421000053" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">전자신문(2024.4.21)</a> · 22대 총선 당선인 기준.</p>
 			<p class="text-xs text-stone-400 dark:text-stone-500">&copy; 2026 AIP · AI Party</p>
 		</footer>
 		</main>
@@ -559,6 +515,11 @@ const organizerTotal = organizers.length;
 			.home-content :is(p, li, label, legend, cite, span)[class*="text-stone-"]:not(.font-medium):not(.font-semibold) { color: var(--c-muted); }
 			.home-content :is(h1, h2), .home-content :is(.font-medium, .font-semibold) { color: var(--c-text); }
 			.home-content .text-white { color: var(--c-text); }
+			.home-content #join .space-y-5 { color: var(--c-muted); }
+			.home-content .t-title { font-size: 34px; font-weight: 700; line-height: 1.3; letter-spacing: -1px; }
+			.home-content #treatise { margin-top: 40px; }
+			.t-full { margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--c-border); font-size: 14px; }
+			.t-full a { color: var(--c-text); text-decoration: underline; text-decoration-color: var(--c-muted); text-underline-offset: 3px; }
 			.home-content h1, .home-content h2 { font-weight: 600; letter-spacing: -.7px; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
 			.home-content :is(h1, h2) { font-size: 26px; line-height: 1.35; }
 			.home-content p { text-wrap: pretty; word-break: keep-all; overflow-wrap: anywhere; }
@@ -621,6 +582,7 @@ const organizerTotal = organizers.length;
 			.home-content footer { margin-top: 80px; padding: 24px 0 64px; border-top: 1px solid var(--c-border); }
 			:global(.dark) .home-content .founder-card { border-color: var(--c-border); }
 			@media (max-width: 720px) {
+				.home-content .t-title { font-size: 27px; }
 				.home-nav-inner { display: flex; flex-direction: row; align-items: center; gap: 12px; padding-block: 10px; }
 				.home-nav { width: auto; flex: 1; grid-column: auto; justify-content: flex-end; gap: 14px; }
 				.home-nav a { font-size: 11px; white-space: nowrap; }

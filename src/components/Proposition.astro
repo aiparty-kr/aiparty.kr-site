@@ -1,0 +1,50 @@
+---
+import type { Proposition } from "../data/treatise";
+import { anchorOf } from "../data/treatise-view";
+
+interface Props {
+	item: Proposition;
+	depth: number;
+	// 이 페이지에 보이는 명제 번호입니다. 괄호 속 번호가 여기에 있으면 같은 페이지 안에서 이동합니다.
+	shown: Set<string>;
+	// 전문에 있는 명제 번호와 전문 주소입니다. 축약본에 없는 번호는 전문으로 이동합니다.
+	all?: Set<string>;
+	fullPath?: string;
+}
+
+const { item, depth, shown, all, fullPath } = Astro.props;
+const REF = /\((\d+(?:\.\d+)?(?:, \d+(?:\.\d+)?)*)\)/g;
+type Part = { text: string } | { refs: string[] };
+const parts: Part[] = [];
+let last = 0;
+for (const match of item.text.matchAll(REF)) {
+	parts.push({ text: item.text.slice(last, match.index) });
+	parts.push({ refs: match[1].split(", ") });
+	last = (match.index ?? 0) + match[0].length;
+}
+parts.push({ text: item.text.slice(last) });
+const hrefOf = (ref: string) => {
+	if (shown.has(ref)) return `#${anchorOf(ref)}`;
+	if (all?.has(ref) && fullPath) return `${fullPath}#${anchorOf(ref)}`;
+	return undefined;
+};
+---
+
+<p id={anchorOf(item.n)} class={`t-item depth-${depth}`}><span class="t-num">{item.n}</span> {parts.map((part) => "text" in part ? part.text : <>({part.refs.map((ref, index) => <>{index > 0 && ", "}{hrefOf(ref) ? <a href={hrefOf(ref)} class="t-ref">{ref}</a> : ref}</>)})</>)}</p>
+
+<style>
+	.t-item { margin: 0; font-size: 15.5px; line-height: 1.75; color: var(--c-text); word-break: keep-all; overflow-wrap: anywhere; scroll-margin-top: 90px; border-radius: 4px; }
+	.t-num { font-weight: 700; color: var(--t-num); font-variant-numeric: tabular-nums; }
+	.depth-1 { font-size: 19px; font-weight: 700; line-height: 1.55; margin-bottom: 2px; }
+	.depth-3 { padding-left: 1.4rem; }
+	.depth-4 { padding-left: 2.8rem; }
+	.t-item:target { background: var(--c-surface); box-shadow: 0 0 0 6px var(--c-surface); }
+	.t-ref { color: inherit; text-decoration: underline; text-decoration-color: var(--c-muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+	.t-ref:hover { color: var(--t-num); }
+	@media (max-width: 720px) {
+		.t-item { font-size: 15px; }
+		.depth-1 { font-size: 17px; }
+		.depth-3 { padding-left: 1rem; }
+		.depth-4 { padding-left: 2rem; }
+	}
+</style>
