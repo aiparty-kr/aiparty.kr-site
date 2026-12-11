@@ -15,7 +15,6 @@ const shorten = (text: string) => {
 };
 const toc = [
 	...chapters.map((top) => ({ id: `t-${top.n}`, label: `${top.n}  ${shorten(top.text)}` })),
-	{ id: "people", label: "이 정당을 만드는 사람들" },
 	{ id: "join", label: "함께 바꾸자" },
 ];
 
@@ -95,53 +94,7 @@ const organizerTotal = organizers.length;
 			</div>
 		</section>
 
-		<section id="people" class="mt-24 bg-stone-50 dark:bg-white/[0.03] py-20">
-			<div class="max-w-4xl mx-auto px-6">
-				<h2 class="text-[28px] sm:text-[36px] font-semibold text-stone-800 dark:text-stone-300 leading-[1.3] tracking-[-0.32px] mb-8 text-balance">이 정당을 만드는 사람들</h2>
-				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p>대한민국에서 가장 뛰어난 사람들은<br/>지금 논문을 쓰고, 제품을 만든다.</p>
-					<p>그들은 바빠서 발화하지 않는다.<br/>그래서 정치에서 0으로 계산된다.</p>
-					<p class="text-stone-800 dark:text-stone-300 font-medium">AIP는 직접 창업하고 연구해 본 사람들이 만든다.</p>
-				</div>
-				{showOrganizerProfiles && organizers.length > 0 && (
-					<div class="organizer-carousel" role="region" aria-roledescription="캐러셀" aria-label="정당을 만드는 사람들">
-						{organizers.length > 1 && (
-							<div class="organizer-controls">
-								<button id="organizer-prev" type="button" class="organizer-scroll-button" aria-label="이전 프로필 보기" aria-controls="organizer-profiles" disabled>
-									<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
-								</button>
-								<button id="organizer-next" type="button" class="organizer-scroll-button" aria-label="다음 프로필 보기" aria-controls="organizer-profiles">
-									<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>
-								</button>
-							</div>
-						)}
-						<ul id="organizer-profiles" class="organizer-track" tabindex="0" aria-label="프로필 카드, 좌우 방향키로 넘길 수 있습니다">
-							{organizers.map((person) => (
-								<li>
-									<article class="organizer-card">
-										<div class="organizer-heading">
-											{person.photo
-												? <img src={person.photo} alt={person.name} width="64" height="64" loading="lazy" class="organizer-photo" />
-												: <div class="organizer-photo organizer-photo-empty" aria-hidden="true"></div>}
-											<div><h3>{person.name}</h3><p class="organizer-member-label">{person.work || "발기인"}</p></div>
-										</div>
-										{person.achievement && (
-											<dl class="organizer-details">
-												{person.achievement && <div><dt>해낸 것</dt><dd>{person.achievement}</dd></div>}
-											</dl>
-										)}
-										{person.obstacle && <><p class="organizer-obstacle-label">내가 없애고 싶은 장애물</p><blockquote>“{person.obstacle}”</blockquote></>}
-									</article>
-								</li>
-							))}
-						</ul>
-					</div>
-				)}
-				{showOrganizerProfiles && organizerTotal > 0 && <p class="mt-8 text-[15px] text-stone-600 dark:text-stone-400">공개 동의한 발기인 <strong class="text-stone-900 dark:text-stone-100">{organizerTotal}명</strong></p>}
-			</div>
-		</section>
-
-		<section id="join" class="mt-24 bg-[#1a1a1a] py-20">
+		<section id="join" class="mt-24 border-t border-white/10 bg-black py-20">
 			<div class="max-w-4xl mx-auto px-6">
 				<h2 class="text-[28px] sm:text-[36px] font-semibold text-white leading-[1.3] tracking-[-0.32px] mb-8 text-balance">함께 바꾸자</h2>
 				<div class="space-y-5 text-[16px] text-stone-300 leading-8 tracking-[-0.16px] max-w-xl">
