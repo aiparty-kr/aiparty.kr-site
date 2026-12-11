@@ -16,7 +16,7 @@ const shorten = (text: string) => {
 const toc = [
 	...chapters.map((top) => ({ id: `t-${top.n}`, label: `${top.n}  ${shorten(top.text)}` })),
 	{ id: "people", label: "이 정당을 만드는 사람들" },
-	{ id: "join", label: "함께 바꿔봅시다" },
+	{ id: "join", label: "함께 바꾸자" },
 ];
 
 // 얼굴 이미지를 받은 뒤 프로필을 재확인하고 공개합니다.
@@ -99,9 +99,9 @@ const organizerTotal = organizers.length;
 			<div class="max-w-4xl mx-auto px-6">
 				<h2 class="text-[28px] sm:text-[36px] font-semibold text-stone-800 dark:text-stone-300 leading-[1.3] tracking-[-0.32px] mb-8 text-balance">이 정당을 만드는 사람들</h2>
 				<div class="space-y-5 text-[16px] text-stone-600 dark:text-stone-400 leading-8 tracking-[-0.16px] max-w-xl">
-					<p>대한민국에서 가장 뛰어난 사람들은<br/>지금 논문을 쓰고, 제품을 만들고 있습니다.</p>
-					<p>이제 그 사람들이 나라의 규칙을 만들 차례입니다.</p>
-					<p class="text-stone-800 dark:text-stone-300 font-medium">AIP는 직접 창업하고 연구해본 사람들이 만듭니다.</p>
+					<p>대한민국에서 가장 뛰어난 사람들은<br/>지금 논문을 쓰고, 제품을 만든다.</p>
+					<p>그들은 바빠서 발화하지 않는다.<br/>그래서 정치에서 0으로 계산된다.</p>
+					<p class="text-stone-800 dark:text-stone-300 font-medium">AIP는 직접 창업하고 연구해 본 사람들이 만든다.</p>
 				</div>
 				{showOrganizerProfiles && organizers.length > 0 && (
 					<div class="organizer-carousel" role="region" aria-roledescription="캐러셀" aria-label="정당을 만드는 사람들">
@@ -143,11 +143,11 @@ const organizerTotal = organizers.length;
 
 		<section id="join" class="mt-24 bg-[#1a1a1a] py-20">
 			<div class="max-w-4xl mx-auto px-6">
-				<h2 class="text-[28px] sm:text-[36px] font-semibold text-white leading-[1.3] tracking-[-0.32px] mb-8 text-balance">함께 바꿔봅시다</h2>
+				<h2 class="text-[28px] sm:text-[36px] font-semibold text-white leading-[1.3] tracking-[-0.32px] mb-8 text-balance">함께 바꾸자</h2>
 				<div class="space-y-5 text-[16px] text-stone-300 leading-8 tracking-[-0.16px] max-w-xl">
-					<p class="text-white font-medium">2028년 총선,<br/>민주주의 2.0을 만들 사람들이 국회에 들어갑니다.</p>
-					<p>발기인에게는 당비도, 행사 참석 의무도 없습니다.</p>
-					<p>자기만의 길을 가는 사람이 성공하는 나라에<br/>이름 하나 보태 주세요.</p>
+					<p class="text-white font-medium">2028년 총선,<br/>민주주의 2.0을 만들 사람들이 국회에 들어간다.</p>
+					<p>발기인에게는 당비도, 행사 참석 의무도 없다.</p>
+					<p>자기만의 길을 가는 사람이 성공하는 나라에<br/>이름 하나를 보태 달라.</p>
 				</div>
 				<div class="mt-9 flex flex-wrap gap-3">
 					<a href="#founding-members" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-900 bg-white rounded-full hover:bg-stone-200 transition-colors tracking-[-0.14px]">발기인 되기</a>
