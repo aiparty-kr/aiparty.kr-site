@@ -1,9 +1,9 @@
 :root { --c-bg: rgba(255,255,255,.78); --c-surface: rgba(255,255,255,.48); --c-text: #222222; --c-muted: #6e6e6e; --c-border: rgba(128,128,128,.15); --c-solid: #333333; --c-inverse: #fff; }
-.dark { --c-bg: rgba(38,38,38,.82); --c-surface: rgba(255,255,255,.04); --c-text: #f2f2f2; --c-muted: #999999; --c-border: rgba(255,255,255,.08); --c-solid: #e8e8e8; --c-inverse: #222222; color-scheme: dark; }
+.dark { --c-bg: rgba(24,24,24,.9); --c-surface: rgba(255,255,255,.04); --c-text: #f2f2f2; --c-muted: #999999; --c-border: rgba(255,255,255,.08); --c-solid: #e8e8e8; --c-inverse: #222222; color-scheme: dark; }
 .luma-shell { min-height:100dvh; background:linear-gradient(180deg,#ededed 0,#f3f3f3 110px,#f6f6f6 300px); background-attachment:fixed; color:var(--c-text); font-family:-apple-system,BlinkMacSystemFont,'Pretendard Variable',sans-serif; }
-.dark .luma-shell { background:linear-gradient(180deg,#262626 0,#212121 150px,#1b1b1b 360px); }
+.dark .luma-shell { background:#000; }
 .luma-auth { background:radial-gradient(ellipse at 50% 80%,#e8e8e8 0,transparent 58%),radial-gradient(ellipse at 22% 44%,#efefef 0,transparent 60%),#f6f6f6; }
-.dark .luma-auth { background:radial-gradient(ellipse at 54% 72%,#2e2e2e 0,transparent 65%),#1b1b1b; }
+.dark .luma-auth { background:#000; }
 [hidden] { display: none !important; }
 .c-container { width: min(820px,100% - 48px); margin-inline: auto; }
 .c-header { border:0; }
