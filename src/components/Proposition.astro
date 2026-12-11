@@ -33,17 +33,16 @@ const hrefOf = (ref: string) => {
 <p id={anchorOf(item.n)} class={`t-item depth-${depth}`}><span class="t-num">{item.n}</span> {parts.map((part) => "text" in part ? part.text : <>({part.refs.map((ref, index) => <>{index > 0 && ", "}{hrefOf(ref) ? <a href={hrefOf(ref)} class="t-ref">{ref}</a> : ref}</>)})</>)}</p>
 
 <style>
-	.t-item { margin: 0; font-size: 15.5px; line-height: 1.75; color: var(--c-text); word-break: keep-all; overflow-wrap: anywhere; scroll-margin-top: 90px; border-radius: 4px; }
-	.t-num { font-weight: 700; color: var(--t-num); font-variant-numeric: tabular-nums; }
-	.depth-1 { font-size: 19px; font-weight: 700; line-height: 1.55; margin-bottom: 2px; }
+	.t-item { margin: 0; font-size: 16px; font-weight: 400; line-height: 2; letter-spacing: -.2px; color: var(--c-text); word-break: keep-all; overflow-wrap: anywhere; scroll-margin-top: 90px; border-radius: 4px; }
+	.t-num { font-weight: 400; color: var(--c-muted); font-variant-numeric: tabular-nums; margin-right: .15em; }
+	.depth-1 { font-weight: 500; margin-bottom: 4px; }
 	.depth-3 { padding-left: 1.4rem; }
 	.depth-4 { padding-left: 2.8rem; }
 	.t-item:target { background: var(--c-surface); box-shadow: 0 0 0 6px var(--c-surface); }
 	.t-ref { color: inherit; text-decoration: underline; text-decoration-color: var(--c-muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 	.t-ref:hover { color: var(--t-num); }
 	@media (max-width: 720px) {
-		.t-item { font-size: 15px; }
-		.depth-1 { font-size: 17px; }
+		.t-item { font-size: 15px; line-height: 1.95; }
 		.depth-3 { padding-left: 1rem; }
 		.depth-4 { padding-left: 2rem; }
 	}
