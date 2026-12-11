@@ -7,14 +7,14 @@ import { abridge } from "../data/treatise-view";
 
 // 첫 화면에는 논고 축약본(두 단계까지)을 처음부터 펼쳐 둡니다. 전문은 /treatise에 있습니다.
 const abridged = abridge(treatise);
-// 0장은 요지입니다(v21부터). 목차에서는 "요지"로 줄여 보여 줍니다.
+// 목차에는 큰 번호(1, 2 …)마다 첫 문장을 줄여 보여 줍니다.
 const chapters = treatise.filter((item) => !item.n.includes("."));
 const shorten = (text: string) => {
 	const first = text.split(/[.,(]/)[0].trim();
 	return first.length > 18 ? `${first.slice(0, 17)}…` : first;
 };
 const toc = [
-	...chapters.map((top) => ({ id: `t-${top.n}`, label: `${top.n}  ${top.n === "0" ? "요지" : shorten(top.text)}` })),
+	...chapters.map((top) => ({ id: `t-${top.n}`, label: `${top.n}  ${shorten(top.text)}` })),
 	{ id: "people", label: "이 정당을 만드는 사람들" },
 	{ id: "join", label: "함께 바꿔봅시다" },
 ];
@@ -465,7 +465,7 @@ const organizerTotal = organizers.length;
 			.home-nav { min-width: 0; }
 			.home-toc-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; color: var(--c-muted); font-size: 12px; cursor: pointer; }
 			.home-toc-toggle svg { margin: 0; }
-			.home-toc { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); width: min(820px, calc(100% - 40px)); padding: 12px; background: var(--c-bg); backdrop-filter: blur(22px); border: 1px solid var(--c-border); border-radius: 12px; box-shadow: 0 8px 28px rgba(27,31,46,.08); display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+			.home-toc { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); width: min(820px, calc(100% - 40px)); padding: 12px; background: var(--c-bg); backdrop-filter: blur(22px); border: 1px solid var(--c-border); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.08); display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
 			.home-toc.hidden { display: none; }
 			.home-toc a { display: block; padding: 10px 12px; border-radius: 6px; font-size: 12px; color: var(--c-muted); }
 			.home-toc a:hover, .home-toc a.active { background: var(--c-surface); color: var(--c-text); }
@@ -485,7 +485,7 @@ const organizerTotal = organizers.length;
 			.home-content p { text-wrap: pretty; word-break: keep-all; overflow-wrap: anywhere; }
 			.home-content a[class*="rounded-full"] { min-height: 40px; height: auto; border-radius: 8px; font-size: 13px; padding: 10px 16px; }
 			.home-content a[class*="bg-"] { background: var(--c-solid); color: var(--c-inverse); }
-			.home-content a[class*="border"] { background: rgba(150,156,170,.08); border-color: transparent; color: var(--c-text); }
+			.home-content a[class*="border"] { background: rgba(128,128,128,.1); border-color: transparent; color: var(--c-text); }
 			.home-content a:hover { opacity: .8; }
 			.home-content :is(div, blockquote)[class*="border-"] { border-color: var(--c-border); }
 			.home-content [class*="divide-"] > * + * { border-color: var(--c-border); }
@@ -513,7 +513,7 @@ const organizerTotal = organizers.length;
 			.home-content #founding-members { padding-top: 24px; border-top: 1px solid var(--c-border); }
 			#founding-members > div > div { background: var(--c-surface); border-color: var(--c-border); }
 			.home-content .founder-form-section { margin-top: 24px; }
-			.founder-card { background: var(--c-bg); border: 1px solid rgba(255,255,255,.65); border-radius: 14px; box-shadow: 0 2px 8px rgba(27,31,46,.025); }
+			.founder-card { background: var(--c-bg); border: 1px solid rgba(255,255,255,.65); border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.025); }
 			.founder-login-actions { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 			.founder-login-button { min-height: 44px; display: flex; justify-content: center; align-items: center; border: 1px solid #dcdcde; border-radius: 10px; background: #fff; color: #27272a; font-size: 14px; font-weight: 500; text-decoration: none; }
 			.founder-login-button:hover { background: #f7f7f8; }
@@ -531,7 +531,7 @@ const organizerTotal = organizers.length;
 			#founding-member-form .c-field small { font-size: 11px; }
 			#founding-member-form .text-red-500 { color: #dc2626; }
 			:global(.dark) #founding-member-form .text-red-500 { color: #fca5a5; }
-			#clear-signature { color: #484d58; }
+			#clear-signature { color: #4a4a4a; }
 			#founding-member-form .border-red-400 { border-color: #f87171; }
 			#founding-member-form :is(#submit-btn, #search-address) { border-radius: 8px; min-height: 42px; background: var(--c-solid); color: var(--c-inverse); font-size: 13px; }
 			#submit-btn { width: 100%; }

@@ -6,16 +6,16 @@
 
 @theme {
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --color-stone-50: #f7f8fa;
-  --color-stone-100: #f0f2f5;
-  --color-stone-200: #e3e5ea;
-  --color-stone-300: #ced1d9;
-  --color-stone-400: #999da9;
-  --color-stone-500: #7b808d;
-  --color-stone-600: #606571;
-  --color-stone-700: #484d58;
-  --color-stone-800: #353943;
-  --color-stone-900: #27292f;
+  --color-stone-50: #f7f7f7;
+  --color-stone-100: #f1f1f1;
+  --color-stone-200: #e5e5e5;
+  --color-stone-300: #d1d1d1;
+  --color-stone-400: #9d9d9d;
+  --color-stone-500: #7f7f7f;
+  --color-stone-600: #646464;
+  --color-stone-700: #4c4c4c;
+  --color-stone-800: #383838;
+  --color-stone-900: #292929;
 }
 
 html { scroll-behavior: smooth; }
@@ -31,11 +31,11 @@ section { scroll-margin-top: 80px; }
   }
 }
 
-.toc-link { color: #78716c; transition: color 0.15s; }
-.toc-link:hover { color: #292524; }
-.toc-link.active { color: #0c0a09; font-weight: 500; }
-.dark .toc-link:hover { color: #d6d3d1; }
-.dark .toc-link.active { color: #fafaf9; }
+.toc-link { color: #737373; transition: color 0.15s; }
+.toc-link:hover { color: #262626; }
+.toc-link.active { color: #0a0a0a; font-weight: 500; }
+.dark .toc-link:hover { color: #d4d4d4; }
+.dark .toc-link.active { color: #fafafa; }
 
 /* Shared legacy forms follow the same surfaces as the new community screens. */
 .luma-shell input:not([type="checkbox"]):not([type="radio"]),
@@ -51,6 +51,6 @@ section { scroll-margin-top: 80px; }
   background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: 14px;
-  box-shadow: 0 2px 8px rgb(27 31 46 / .025);
+  box-shadow: 0 2px 8px rgb(0 0 0 / .025);
 }
 .luma-shell #theme-toggle { border-radius: 50%; }
