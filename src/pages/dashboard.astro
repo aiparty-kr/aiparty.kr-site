@@ -4,7 +4,7 @@ import CommunityLayout from '../layouts/CommunityLayout.astro';
 
 <CommunityLayout title="발기인 대시보드 | AIP · AI Party" active="dashboard">
   <Fragment slot="head">
-    <meta name="description" content="에이아이당 발기인 접수 현황. 전체 발기인 수와 시·도별 참여 인원 및 비율을 확인하세요." />
+    <meta name="description" content="에이아이당 발기인 접수 현황. 전체 발기인 수와 시·도별, 직업군별, 연령대별 참여 인원과 비율을 확인하세요." />
     <link rel="canonical" href="https://aiparty.kr/dashboard" />
   </Fragment>
 
@@ -34,7 +34,7 @@ import CommunityLayout from '../layouts/CommunityLayout.astro';
         <div class="summary-card total-card">
           <h2>전체 발기인</h2>
           <p class="total-number"><span id="stat-total">—</span><span class="unit">명</span></p>
-          <p class="card-note">온라인 발기인 동의서 누적 접수</p>
+          <p class="card-note">온라인·종이 발기인 동의서 누적 접수</p>
         </div>
       </div>
 
@@ -64,6 +64,29 @@ import CommunityLayout from '../layouts/CommunityLayout.astro';
         <p id="regions-loading" class="loading-state">지역별 현황을 확인하고 있습니다.</p>
         <p class="method-note">입력한 주소의 시·도를 기준으로 집계합니다. 분류되지 않는 주소는 ‘기타’에 포함하며, 반올림으로 비율의 합이 100%와 다를 수 있습니다.</p>
       </section>
+
+      <div class="group-grid" id="group-grid" hidden>
+        {[
+          { key: 'occupation', title: '직업군', note: '직접 적은 직업을 비슷한 분야끼리 묶었습니다. 여러 분야에 걸치면 먼저 맞는 한 곳에만 셉니다.' },
+          { key: 'age', title: '연령대', note: '오늘(한국 시간) 기준 만 나이로 셉니다.' },
+        ].map((panel) => (
+          <section class="region-panel" aria-labelledby={`${panel.key}-title`}>
+            <div class="panel-heading">
+              <div>
+                <h2 id={`${panel.key}-title`}>{panel.title}</h2>
+                <p>{panel.note}</p>
+              </div>
+            </div>
+            <div class="region-columns single">
+              <table>
+                <caption class="sr-only">{panel.title}별 발기인 수와 비율</caption>
+                <thead><tr><th scope="col">{panel.title}</th><th scope="col" class="numeric">인원</th><th scope="col" class="numeric">비율</th></tr></thead>
+                <tbody id={`${panel.key}-body`}></tbody>
+              </table>
+            </div>
+          </section>
+        ))}
+      </div>
     </section>
 
     <div class="participate-banner">
@@ -88,33 +111,48 @@ import CommunityLayout from '../layouts/CommunityLayout.astro';
   let current: FoundingStats | undefined;
 
   function setText(id: string, value: string) { document.getElementById(id)!.textContent = value; }
+  function fillRows(body: HTMLElement, rows: { label: string; count: number }[]) {
+    body.replaceChildren();
+    for (const row of rows) {
+      const tr = document.createElement('tr');
+      const label = document.createElement('th');
+      label.scope = 'row';
+      const bar = document.createElement('span');
+      bar.className = 'region-bar';
+      bar.style.width = `${regionPercentage(row.count, current!.total)}%`;
+      bar.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('span');
+      name.textContent = row.label;
+      label.append(bar, name);
+      const count = document.createElement('td');
+      count.className = 'numeric';
+      count.textContent = `${number.format(row.count)}명`;
+      const share = document.createElement('td');
+      share.className = 'numeric';
+      share.textContent = `${percent.format(regionPercentage(row.count, current!.total))}%`;
+      tr.append(label, count, share);
+      body.append(tr);
+    }
+  }
+  function renderGroups() {
+    if (!current) return;
+    const occupations = current.occupations
+      .filter((row) => row.count > 0)
+      .sort((a, b) => (a.group === '기타' ? 1 : 0) - (b.group === '기타' ? 1 : 0) || b.count - a.count)
+      .map((row) => ({ label: row.group, count: row.count }));
+    const ages = current.ages.filter((row) => row.count > 0 || row.group !== '미상').map((row) => ({ label: row.group, count: row.count }));
+    const show = current.total > 0 && occupations.length > 0 && ages.length > 0;
+    document.getElementById('group-grid')!.hidden = !show;
+    if (!show) return;
+    fillRows(document.getElementById('occupation-body')!, occupations);
+    fillRows(document.getElementById('age-body')!, ages);
+  }
   function renderRegions() {
     if (!current) return;
     const rows = sortRegions(current.regions, sort.value);
     const split = Math.ceil(rows.length / 2);
     [rows.slice(0, split), rows.slice(split)].forEach((group, index) => {
-      const body = document.getElementById(`region-body-${index}`)!;
-      body.replaceChildren();
-      for (const row of group) {
-        const tr = document.createElement('tr');
-        const label = document.createElement('th');
-        label.scope = 'row';
-        const bar = document.createElement('span');
-        bar.className = 'region-bar';
-        bar.style.width = `${regionPercentage(row.count, current!.total)}%`;
-        bar.setAttribute('aria-hidden', 'true');
-        const name = document.createElement('span');
-        name.textContent = row.region;
-        label.append(bar, name);
-        const count = document.createElement('td');
-        count.className = 'numeric';
-        count.textContent = `${number.format(row.count)}명`;
-        const share = document.createElement('td');
-        share.className = 'numeric';
-        share.textContent = `${percent.format(regionPercentage(row.count, current!.total))}%`;
-        tr.append(label, count, share);
-        body.append(tr);
-      }
+      fillRows(document.getElementById(`region-body-${index}`)!, group.map((row) => ({ label: row.region, count: row.count })));
     });
   }
 
@@ -136,6 +174,7 @@ import CommunityLayout from '../layouts/CommunityLayout.astro';
       document.getElementById('region-columns')!.hidden = false;
       document.getElementById('regions-loading')!.hidden = true;
       renderRegions();
+      renderGroups();
       status.textContent = `${date.format(new Date(current.updated_at))} 기준 · 한국 시간`;
     } catch {
       error.hidden = false;
@@ -176,6 +215,9 @@ import CommunityLayout from '../layouts/CommunityLayout.astro';
   .sort-control { font-size: 12px; display: flex; align-items: center; gap: 10px; white-space: nowrap; color: #78716c; }
   select { background: transparent; color: inherit; border: 1px solid #d6d3d1; border-radius: 8px; min-height: 40px; padding: 8px; cursor: pointer; }
   .region-columns { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; margin-top: 28px; }
+  .region-columns.single { grid-template-columns: 1fr; }
+  .group-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .group-grid .region-panel { margin-top: 24px; }
   [hidden] { display: none !important; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
   thead { color: #78716c; font-size: 11px; }
@@ -214,6 +256,7 @@ import CommunityLayout from '../layouts/CommunityLayout.astro';
     .region-panel { padding: 20px; }
     .panel-heading { align-items: flex-start; flex-direction: column; }
     .region-columns { grid-template-columns: 1fr; row-gap: 20px; }
+    .group-grid { grid-template-columns: 1fr; gap: 0; }
     .participate-banner, footer { align-items: flex-start; flex-direction: column; gap: 12px; }
     footer { padding-bottom: 90px; }
   }

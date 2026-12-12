@@ -32,3 +32,16 @@ test('ranking, alphabetical sort and ties are deterministic without mutating inp
   assert.deepEqual(sortRegions(rows, 'name').map((row) => row.region), ['경기', '부산', '서울']);
   assert.equal(rows[0].region, '서울');
 });
+
+test('occupation and age groups are optional, validated and must add up to the total', () => {
+  const base = fixture({ 서울: 3 });
+  assert.deepEqual(parseFoundingStats(base).occupations, []);
+  const ok = { ...base, occupations: [{ group: '학생', count: 2 }, { group: '기타', count: 1 }], ages: [{ group: '20대', count: 3 }] };
+  const stats = parseFoundingStats(ok);
+  assert.equal(stats.occupations.length, 2);
+  assert.equal(stats.ages[0].count, 3);
+  for (const bad of [{ ...ok, occupations: [{ group: '학생', count: 2 }] }, { ...ok, ages: [{ group: '<b>', count: 3 }] },
+    { ...ok, occupations: 'x' }, { ...ok, ages: [{ group: '20대', count: 1 }, { group: '20대', count: 2 }] }]) {
+    assert.throws(() => parseFoundingStats(bad));
+  }
+});
