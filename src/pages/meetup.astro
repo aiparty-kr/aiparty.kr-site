@@ -1,0 +1,24 @@
+---
+import '../meetup/ui.css'
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#fbfbfd" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="밋업 이름만 정하세요. 누구와 앉고 어떤 이야기를 나눌지 각자의 비서가 제안해요." />
+    <title>AIPARTY 밋업</title>
+    <link rel="icon" href="/meetup/mark.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <dialog id="sheet"></dialog>
+    <div id="toast" role="status"></div>
+    <noscript>밋업을 열려면 자바스크립트를 켜 주세요.</noscript>
+    <script>
+      import '../meetup/app.js'
+    </script>
+  </body>
+</html>
