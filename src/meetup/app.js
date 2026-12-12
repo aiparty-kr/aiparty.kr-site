@@ -1,9 +1,10 @@
+import { mountGraph } from './graph.js'
 import { animateMatch, icon } from './match.js'
 import { site } from './platform.js'
 import { scene, demoAgent, art } from './scene.js'
 import { cardRequest, readCard } from './card.js'
-import { topics, meals, decide, questionOf, personal } from './engine.js'
-import { setup, next } from './demo.js'
+import { fields, topics, meals, decide, questionOf, personal } from './engine.js'
+import { setup, next, demoCount } from './demo.js'
 
 const offline = typeof OFFLINE_DEMO !== 'undefined' && OFFLINE_DEMO
 const cache = offline ? {} : site ? sessionStorage : window.localStorage
@@ -126,6 +127,8 @@ function path(part) {
   return state.code + '/' + identity.role + '/' + part
 }
 function page(content, cls = '', label = '', button = '') {
+  graph?.destroy()
+  graph = null
   const same = screen === label
   screen = label
   app.innerHTML = `<header>${b('home', 'AIPARTY 밋업', 'brand')}<nav>${site && label === 'home' ? b('account', '로그인') : ''}${button || b('help', '사용법', 'help')}</nav></header>
@@ -134,7 +137,8 @@ function page(content, cls = '', label = '', button = '') {
   if (!same) window.scrollTo(0, 0)
 }
 const eyebrow = (t) => `<div class="eyebrow">${t}</div>`
-let film = null
+let film = null,
+  graph = null
 function stop() {
   clearTimeout(timer)
   $('#toast').textContent = ''
@@ -161,7 +165,7 @@ function home() {
     `${art()}<h1>내 비서가 먼저<br>인사할게요.</h1>
     <p>밋업 이름만 정하세요.<br>누구와 앉고 무슨 얘기를 나눌지 비서들이 정해요.</p>
     <div class="actions">${b('code', '코드로 참가', 'dark')}${config.guestOnly ? '' : b('create', '밋업 만들기', 'secondary')}</div>
-    ${b('demo', '30명 밋업 미리 보기 ' + arrow, 'text preview')}
+    ${b('demo', demoCount + '명 매칭 미리 보기 ' + arrow, 'text preview')}
     ${recent.length ? b('recent', '참여 중인 밋업으로 돌아가기', 'muted small') : ''}`,
     'home',
     'home',
@@ -188,7 +192,7 @@ function create() {
   page(
     `${scene(true)}<h1>밋업 이름은 뭘로 할까요?</h1>
     <p class="sub">자리와 첫 이야기는 비서들이 정할게요.</p>
-    <form id="new"><input id="title" aria-label="밋업 이름" placeholder="예: 금요일 빌드 나이트" autocomplete="off" maxlength="32" enterkeyhint="go" required>
+    <form id="new"><input id="title" aria-label="밋업 이름" placeholder="예: 우리가 살고 싶은 도시" autocomplete="off" maxlength="32" enterkeyhint="go" required>
     <div class="stack">${b('new', '밋업 열기', 'dark')}</div></form>`,
     'launch',
     'create',
@@ -252,11 +256,11 @@ function appleChoice() {
 }
 function interest() {
   page(
-    `${step(1, '어떤 이야기를 좋아하세요?', '첫 번째로 고른 주제를 가장 좋아한다고 알려줄게요.')}
+    `${step(1, '무엇을 바꾸고 싶나요?', '이야기할 주제를 2~4개 골라 주세요. 첫 번째가 가장 중요해요.')}
     <input id="name" placeholder="오늘 쓸 별명" aria-label="별명" maxlength="12" value="${esc(edit.name)}" autocomplete="off">
     ${site && !state.demo ? b('alias', '로그인해서 표시 이름 쓰기', 'text identity-option') : ''}
     <div class="bar section"><span>관심사 &nbsp;<small id="tagcount">2~4개</small></span>${b('byoa', '쓰던 AI로 채우기 ' + arrow)}</div>
-    <div class="line">${topics.map((t, i) => b('tag:' + i, esc(t), 'chip' + (edit.tags.includes(t) ? ' on' : ''), `aria-pressed="${edit.tags.includes(t)}"`)).join('')}</div>
+    <div class="fields">${fields.map(([name, group]) => `<section><h3>${name}</h3><div class="line">${group.map((t) => b('tag:' + topics.indexOf(t), esc(t), 'chip')).join('')}</div></section>`).join('')}</div>
     <div class="section">편한 자리</div>
     ${segment(
       'pace',
@@ -271,7 +275,7 @@ function interest() {
     ${segment(
       'style',
       [
-        ['similar', '취향이 비슷한 사람'],
+        ['similar', '관심사가 비슷한 사람'],
         ['new', '새 관점을 줄 사람'],
       ],
       edit.style,
@@ -348,7 +352,7 @@ async function register() {
     identity.token,
   )
   pref = { style, likes, apple }
-  store(r, 'me', { token: r.token || identity.token, pref })
+  store(r, 'me', { token: r.token || identity.token, pref, id: r.me.id })
   enter(r, 'me')
 }
 async function resume(code, role) {
@@ -595,22 +599,47 @@ function map(t) {
       .join('')}</div>
     <div class="question">${eyebrow(t.topic + ' · 첫 질문')}${t.question}</div>`
 }
-function grid(overview = false) {
-  return `<div class="cardgrid ${overview ? 'islands' : ''}">${state.result.tables.map((t, i) => b('table:' + i, `<div class="bar"><strong>${overview ? icon(t.topic) : ''}<em>${number(t.no)}</em> ${esc(t.topic)}</strong><b>${t.ids.length}명</b></div><span class="members">${t.ids.map((id) => `<span class="memberBadge ${state.demo && state.me.id === id ? 'is-me' : ''}" data-seat="${id}">${esc(person(id).name)}</span>`).join('')}</span><span class="bottom">${esc(t.question)}</span>`, 'tablecard t' + (i % 8))).join('')}</div>`
+function grid() {
+  return `<div class="cardgrid">${state.result.tables.map((t, i) => b('table:' + i, `<div class="bar"><strong><em>${number(t.no)}</em> ${esc(t.topic)}</strong><b>${t.ids.length}명</b></div><span class="members">${t.ids.map((id) => `<span class="memberBadge">${esc(person(id).name)}</span>`).join('')}</span><span class="bottom">${esc(t.question)}</span>`, 'tablecard t' + (i % 8))).join('')}</div>`
 }
-function showDemo(play, focus = state.me) {
-  const r = state
-  const n = r.result.tables.length
+function tableDetails(i) {
+  const r = state,
+    t = r.result.tables[i]
+  const choose = r.demo
+    ? `<h3 class="section">누구의 만남을 볼까요?</h3><div class="choose-replay">${t.ids.map((id) => b('follow:' + id, '▷ ' + esc(person(id).name), 'secondary sm')).join('')}</div>`
+    : ''
+  const chats =
+    r.links && t.ids.includes(r.me.id)
+      ? `<h3 class="section">내 비서가 나눈 대화</h3>${r.links.map((l, j) => b('chat:' + j, `<div class="row">${avatar(person(l.id))}<div>${esc(person(l.id).name)}<p class="small">${l.shared.length ? l.shared.map(esc).join(' · ') : '서로 다른 관심사'}</p></div></div>${arrow}`, 'bar item', 'style="text-align:left;width:100%"')).join('')}`
+      : ''
+  modal('테이블 ' + number(t.no), map(t) + chats + choose)
+}
+function showBoard(play = false, focus = state.me) {
+  const r = state,
+    tables = r.result.tables
+  const owner = r.me?.id || stash(r.code, 'me').id
+  const mine = tables.find((t) => t.ids.includes(owner))
+  const back = r.demo
+    ? b('try', '내 취향으로 보기')
+    : r.host && owner
+      ? b('guest', '참가 화면')
+      : !r.host && stash(r.code, 'host').token
+        ? b('host', '진행 화면')
+        : b('help', '사용법', 'help')
+  const ctrls =
+    b('zoom:in', '＋', 'graph-tool', 'aria-label="확대"') +
+    b('zoom:out', '−', 'graph-tool', 'aria-label="축소"') +
+    b('recenter', mine ? '내 자리' : '처음 위치', 'graph-tool')
   page(
-    `<div class="summit"><div class="phase-label">${play ? '01 / 03 인사' : '미리 보기 · ' + esc(r.title)}</div>
-    <div class="bar"><h1 id="stage-title">${play ? '30명의 비서가 만났어요' : r.count + '명, ' + n + '개의 테이블'}</h1>
-    ${play ? '' : b('replay', '↻ 다시 보기', 'text replay')}</div>
-    <p class="phase-detail">${play ? '서로의 관심사를 보고 이야기를 건네요.' : '제안과 답장 ' + r.result.exchanges + '쌍 · 테이블을 눌러 자리와 첫 질문을 보세요.'}</p></div>
+    `<div class="summit"><div class="phase-label"></div>
+    <div class="bar"><h1 id="stage-title"></h1>${r.demo ? b('replay', '↻ 다시 보기', 'text replay map-only') : ''}</div>
+    <p class="phase-detail"></p></div>
     <div class="match-floor ${play ? 'playing' : 'settled'}">
-      ${grid(true)}
+      <div class="constellation" role="group" aria-label="테이블 지도"><canvas aria-hidden="true"></canvas></div>
+      <div class="graph-tools map-only">${ctrls}</div>
       ${
         play
-          ? `<canvas aria-hidden="true"></canvas>
+          ? `<canvas class="routes" aria-hidden="true"></canvas>
       <div class="exchange-story">
         <div class="story-a"><small class="ask-name"></small><strong class="ask-line"></strong></div>
         <div class="answer-story"><small class="reply-name"></small><strong class="reply-line"></strong></div>
@@ -621,62 +650,54 @@ function showDemo(play, focus = state.me) {
     </div>
     ${
       play
-        ? `<div class="film-progress"><i></i></div><div class="bar film-bar"><div class="providers">${scene()}<span>가상 밋업</span></div>
-    <div class="row">${b('freeze', '잠시 멈춤', 'muted small')}${b('skipfilm', '결과 보기 ' + arrow, 'text')}</div></div>`
-        : `<div class="bar">${b('try', '내 취향으로 다시 해보기', 'secondary sm')}${config.guestOnly ? b('home', '처음으로', 'dark sm') : b('create', '밋업 만들기', 'dark sm')}</div>`
-    }`,
-    'wide cinema',
+        ? `<div class="film-controls"><div class="film-progress"><i></i></div><div class="bar film-bar"><div class="providers">${scene()}<span>가상 밋업</span></div>
+    <div class="row">${b('freeze', '잠시 멈춤', 'muted small')}${b('skipfilm', '결과 보기 ' + arrow, 'text')}</div></div></div>`
+        : ''
+    }
+    <div class="map-only"><button class="focus-info" type="button" data-act="details" aria-live="polite"></button>
+    ${food()}${modelError ? '<p class="small mt">' + esc(modelError) + '</p>' : ''}
+    <div class="bar map-action">${b('all', '전체 목록', 'text muted small')}
+    ${r.demo ? (config.guestOnly ? b('home', '처음으로', 'dark sm') : b('create', '밋업 만들기', 'dark sm')) : r.host ? b('reset', '모집 다시 열기') + b('end', '밋업 종료', 'muted small') : b('leave', '참여 철회', 'muted small')}</div></div>`,
+    'wide cinema' + (play ? ' in-flight' : ''),
     'cinema',
-    play ? b('try', '내 취향으로 보기') : b('switch', '내 자리 보기', 'dark sm'),
+    back,
   )
-  if (play) {
-    $('.match-floor .cardgrid').inert = true
-    film = animateMatch({ ...r, me: focus, links: personal(r, focus) }, $('main'), () => {
-      film = null
-      if (selected === 'mine') return results()
-      showDemo(false)
-    })
+  const floor = $('.match-floor')
+  function inspect(t, own, i) {
+    $('#stage-title').textContent = own
+      ? t.no + '번 테이블에서 만나요'
+      : mine
+        ? t.no + '번 · ' + t.topic
+        : r.count + '명, ' + tables.length + '개의 테이블'
+    $('.focus-info').dataset.act = 'table:' + i
+    $('.focus-info').innerHTML =
+      `<span class="focus-icon t${i % 8}">${icon(t.topic)}</span><span><small>${own ? '내 테이블 · ' : ''}${number(t.no)} ${esc(t.topic)} · ${t.ids.length}명</small><strong>${esc(t.question)}</strong></span><span class="open-table">${own && r.links ? '자리와 대화' : '자리 보기'} ${arrow}</span>`
   }
+  graph = mountGraph(floor, r, owner, inspect, tableDetails)
+  function settle() {
+    film = null
+    for (const el of app.querySelectorAll('.routes,.exchange-story,.film-controls')) el.remove()
+    $('.constellation').inert = false
+    $('main').classList.remove('in-flight')
+    floor.classList.replace('playing', 'settled')
+    floor.style.setProperty('--arrival', 1)
+    $('.phase-label').textContent = (r.demo ? '미리 보기  ·  ' : '') + r.title
+    $('#stage-title').textContent = mine
+      ? mine.no + '번 테이블에서 만나요'
+      : r.count + '명, ' + tables.length + '개의 테이블'
+    $('.phase-detail').textContent =
+      r.count + '명 · ' + tables.length + '개 테이블 · 제안과 답장 ' + r.result.exchanges + '쌍'
+    graph.start()
+  }
+  if (play) {
+    $('.constellation').inert = true
+    film = animateMatch({ ...r, me: focus, links: personal(r, focus) }, $('main'), settle)
+  } else settle()
 }
 function results() {
-  const r = state,
-    tables = r.result.tables
-  const asGuest = !r.host || (r.demo && selected === 'mine')
-  if (r.demo && !asGuest) return showDemo(false)
-  const caption = eyebrow((r.demo ? 'Preview · 가상 밋업 · ' : '') + esc(r.title))
-  const toggle = r.demo
-    ? b('switch', asGuest ? '전체 테이블' : '내 자리 보기', 'secondary sm')
-    : r.host && stash(r.code, 'me').token
-      ? b('guest', '내 자리 보기', 'secondary sm')
-      : !r.host && stash(r.code, 'host').token
-        ? b('host', '진행 화면', 'secondary sm')
-        : ''
-  const note = modelError ? '<p class="small mt">' + modelError + '</p>' : ''
-  if (asGuest) {
-    const t = tables.find((t) => t.ids.includes(r.me.id))
-    page(
-      `<div class="center">${caption}<h1>${t.no}번 테이블로 오세요</h1>
-      <p class="mt">${t.ids.length}명이 함께해요. ${t.n >= 2 ? t.n + '명이 함께 고른 주제는 ‘' + t.topic + '’입니다.' : '서로의 새로운 관심사를 들어 보세요.'}</p></div>
-      ${map(t)}${food()}${note}
-      ${r.demo ? b('replay', '↻ 만나는 과정 다시 보기', 'text mt') : ''}
-      <h3 class="section">비서들은 무슨 얘기를 했나요?</h3><div class="box flush">
-      ${r.links.map((l, i) => b('chat:' + i, `<div class="row">${avatar(person(l.id))}<div>${esc(person(l.id).name)}<p class="small">${l.shared.length ? l.shared.join(' · ') : '서로 다른 관심사'}</p></div></div>${arrow}`, 'bar item', 'style="text-align:left;width:100%"')).join('')}</div>
-      <div class="bar mt">${b('all', '전체 테이블 보기')}${r.demo ? b('try', '내 취향으로 다시 하기') : b('leave', '참여 철회', 'muted small')}</div>`,
-      '',
-      'mine',
-      toggle,
-    )
-  } else {
-    page(
-      `${caption}<div class="bar responsive mb"><h1>${r.count}명, ${tables.length}개의 테이블</h1><span class="small">제안과 답장 ${r.result.exchanges.toLocaleString()}쌍 · 각자의 관심사와 자리 취향 반영</span></div>
-      ${grid()}${food()}${note}
-      <div class="bar">${r.demo ? b('try', '내 취향으로 다시 해보기', 'secondary sm') + (config.guestOnly ? b('home', '처음으로', 'dark sm') : b('create', '밋업 만들기', 'dark sm')) : b('reset', '모집 다시 열기') + b('end', '밋업 종료', 'muted small')}</div>`,
-      'wide',
-      'tables',
-      toggle,
-    )
-  }
+  showBoard(false)
 }
+
 function conversation(l) {
   const name = esc(person(l.id).name)
   const proposal = (m) => '“' + questionOf(m) + '”' + (m.invite ? ' 이 얘기를 같이 나누고 싶어요.' : '')
@@ -695,7 +716,7 @@ function conversation(l) {
 function demo(user) {
   stop()
   if (!offline) history.replaceState(null, '', base + '?demo')
-  state = setup(30, false)
+  state = setup(demoCount, false)
   identity = {}
   if (user) {
     Object.assign(state.me, user)
@@ -703,7 +724,7 @@ function demo(user) {
   }
   next(state)
   next(state)
-  showDemo(true)
+  showBoard(true)
 }
 function recent() {
   modal(
@@ -778,7 +799,7 @@ async function handle(target) {
     case 'freeze':
       return film?.pause()
     case 'replay':
-      return showDemo(true)
+      return showBoard(true)
     case 'try':
       film?.cancel()
       film = null
@@ -895,20 +916,16 @@ async function handle(target) {
       return qr && copy(qr.url)
     case 'start':
       return action('start')
-    case 'switch':
-      selected = selected ? '' : 'mine'
-      return results()
-    case 'table': {
-      const t = r.result.tables[n]
-      const choose = r.demo
-        ? `<h3 class="section">누구의 만남을 볼까요?</h3><div class="choose-replay">${t.ids.map((id) => b('follow:' + id, '▷ ' + esc(person(id).name), 'secondary sm')).join('')}</div>`
-        : ''
-      return modal('테이블 ' + number(+n + 1), map(t) + choose)
-    }
+    case 'zoom':
+      return graph?.magnify(n === 'in' ? 1.2 : 1 / 1.2)
+    case 'recenter':
+      return graph?.home()
+    case 'table':
+      return tableDetails(+n)
     case 'follow':
       sheet.close()
       selected = ''
-      return showDemo(true, person(n))
+      return showBoard(true, person(n))
     case 'all':
       return modal('전체 테이블', grid())
     case 'chat':

@@ -11,16 +11,20 @@ const lerp = (a, b, x) => a + (b - a) * x
 const colors = ['#3477e6', '#ea6939', '#8753da', '#12947f', '#d64179', '#b57913', '#4263c4', '#007eaa']
 const line = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) })
 const paths = {
-  음식: 'M6 3v6m-3-6v5q0 4 3 4t3-4V3M6 12v9M19 21V3q-6 2-5 11h5',
-  운동: 'M2 10v4m3-8v12m3-9v6m0-3h8m0-3v6m3-9v12m3-8v4',
   교육: 'M2 9l10-6 10 6-10 6zM6 12v5q6 5 12 0v-5M22 9v8',
   창업: 'M12 17 7 12Q11 3 21 3q0 10-9 14ZM7 12H3l3-5h5m1 10v4l5-3v-5M7 17l-4 4m12-13 1 1',
   도시: 'M2 21h20M4 21V9l7-2v14m0-8h5v8m0-8V3l5 2v16M7 12h1m-1 4h1',
-  여행: 'M2 10l8-1 8-6q4-2 3 2l-6 8-1 8-2 1-2-7-5 3-2-1 4-4-5-2Z',
-  디자인: 'M4 17 17 4l3 3L7 20l-4 1zm10-10 3 3M11 21h10',
-  음악: 'M8 17V6l12-3v12M8 10l12-3M8 17q-5-2-5 2t5 0zm12-2q-5-2-5 2t5 0z',
-  영화: 'M3 9h18v12H3zm0 0L2 5l18-3 1 4zm3-4 3 3m4-4 3 3',
-  책: 'M12 6Q7 3 2 5v15q6-3 10 0 4-3 10 0V5q-6-2-10 1v14',
+  돌봄: 'M20 5q-4-4-8 1Q8 1 4 5T5 15l7 6 7-6q5-6 1-10Z',
+  '이주·다문화': 'M3 3h12v10H8l-5 4zm15 5h3v13l-5-4h-6M6 7h6M6 10h3',
+  '배려·접근성': 'M5 19h15m-13-4h12M9 11h9M11 7h6M13 3h3',
+  '기후·에너지': 'M20 3C18 7 2 4 4 15c1 6 9 6 13 1 3-4 3-13 3-13ZM3 21l12-10',
+  보건의료: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
+  교통: 'M5 16h14V6q0-3-3-3H8Q5 3 5 6Zm0-6h14M6 17l-2 4m14-4 2 4M8 13h1m6 0h1',
+  문화예술: 'M8 17V6l12-3v12M8 10l12-3M8 17q-5-2-5 2t5 0zm12-2q-5-2-5 2t5 0z',
+  주거: 'M2 10l10-8 10 8m-17 0v11h5v-7h4v7h5V10',
+  과학기술: 'M8 3h8m-6 1v6L4 21h16l-6-11V4M8 15h8',
+  일자리: 'M4 7h16v13H4Zm5 0V4h6v3M4 12h16m-8-1v3',
+  '세금과 예산': 'M3 7l9-4 9 4zm3 3v7m6-7v7m6-7v7M3 21h18',
 }
 export function icon(topic) {
   const d = paths[topic] || 'M12 2q1 9 10 10-9 1-10 10Q11 13 2 12 11 11 12 2Z'
@@ -72,11 +76,12 @@ function trace(ctx, a, b, bend, phase, ink, alpha, bold = false) {
 export function animateMatch(room, el, done) {
   const find = (s) => el.querySelector(s)
   const stage = find('.match-floor'),
-    canvas = find('canvas'),
+    canvas = find('.routes'),
     ctx = canvas.getContext('2d')
   const nodes = room.people.map((p, i) => {
     const chip = find('[data-seat="' + p.id + '"]')
-    const ghost = chip.cloneNode(true)
+    const ghost = document.createElement('span')
+    ghost.textContent = p.name
     ghost.removeAttribute('data-seat')
     ghost.className = 'traveler'
     ghost.setAttribute('aria-hidden', 'true')
@@ -88,8 +93,7 @@ export function animateMatch(room, el, done) {
   })
   const byId = (id) => nodes.find((n) => n.p.id === id)
   const links = room.links
-  const score = (l) =>
-    l.mine.invite + l.answer.invite + l.theirs.invite + l.response.invite + 3 * l.shared.length
+  const score = (l) => l.mine.invite + l.answer.invite + l.theirs.invite + l.response.invite + l.shared.length
   const pair = [...links].sort((a, b) => score(b) - score(a))[0]
   const a = byId(room.me.id),
     b = byId(pair.id)
@@ -132,7 +136,7 @@ export function animateMatch(room, el, done) {
     canvas.width = Math.round(W * dpr)
     canvas.height = Math.round(H * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const cols = mobile ? 5 : W > 820 ? 8 : 6
+    const cols = mobile ? 4 : 5
     const rows = Math.ceil(nodes.length / cols)
     for (const n of nodes) {
       const { i, seed, chip, ghost } = n
@@ -181,7 +185,7 @@ export function animateMatch(room, el, done) {
       prev = step
       el.dataset.step = step
       find('#stage-title').textContent = [
-        '30명의 비서가 만났어요',
+        room.count + '명의 비서가 만났어요',
         '대화가 통하는 두 사람',
         '잘 맞는 사람끼리 모여요',
       ][step]
@@ -241,7 +245,7 @@ export function animateMatch(room, el, done) {
     }
     if (!reduced) {
       const routes = waves[step ? 1 : 0]
-      const visible = mobile ? 12 : 21
+      const visible = mobile ? 11 : 16
       for (let j = 0; j < visible; j++) {
         const beat = (t + j * 137) / 1440
         const f = beat % 1
