@@ -114,6 +114,9 @@ export async function hostRelay(room, handle) {
     await post(await guestTopic(p.pub), { pub: pair.pub, id: p.id, ...reply })
   })
 }
+export async function wake(code) {
+  return post((await roomTopic(code)) + '.wake', { refresh: 1 })
+}
 export async function guestRelay(code, pin) {
   const pair = await keys()
   const topic = await roomTopic(code)
@@ -148,7 +151,24 @@ export async function guestRelay(code, pin) {
   }
   try {
     const info = await request(null)
-    return { close, request, info, pin: await fingerprint(server) }
+    let off = () => {}
+    if (typeof window !== 'undefined') {
+      let last = 0
+      off = await listen(topic + '.wake', async () => {
+        if (Date.now() - last < 1800) return
+        last = Date.now()
+        setTimeout(() => window.dispatchEvent(new Event('meetup-poll')), Math.random() * 900)
+      }).catch(() => () => {})
+    }
+    return {
+      close: () => {
+        off()
+        close()
+      },
+      request,
+      info,
+      pin: await fingerprint(server),
+    }
   } catch (e) {
     close()
     throw e

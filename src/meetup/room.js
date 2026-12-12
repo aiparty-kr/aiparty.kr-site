@@ -49,6 +49,7 @@ const packet = z.object({
 })
 const locked = '이미 시작했어요. 진행자에게 다시 열어 달라고 해 주세요.'
 function reopen(r) {
+  delete r.forum
   r.phase = 'open'
   delete r.result
   delete r.round
@@ -96,13 +97,14 @@ function view(r, p, host = false) {
   const playing = ['ask', 'reply'].includes(r.phase)
   const out = {
     ...info(r),
+    forum: r.forum,
     round: r.round,
     host,
     people: r.people.map((u) => ({
       id: u.id,
       name: u.name,
       ready: playing ? Boolean(u[r.phase]) : true,
-      external: !!u.agent,
+      external: !!u.agent || !!u.delegate,
     })),
   }
   if (p) {
@@ -114,8 +116,11 @@ function view(r, p, host = false) {
       exclude: p.exclude,
       skip: p.skip,
       external: !!p.agent,
+      linked: !!p.delegate,
+      auto: !!p.auto,
+      direct: !!p.direct,
     }
-    if (playing && !p[r.phase] && !p.agent) out.box = mailbox(r, p)
+    if (playing && !p[r.phase] && !p.agent && !p.direct) out.box = mailbox(r, p)
   }
   if (r.result) {
     out.result = r.result
@@ -145,7 +150,17 @@ function admit(r, body, existing, id, key) {
     '같은 별명이 있어요. 다른 이름을 적어주세요.',
     409,
   )
+  const t = body.claim ? ticketFor(r, body.claim, 'claim') : null
+  if (t) need(t.card && t.agentKey, '비서의 등록을 기다려 주세요.', 409)
   Object.assign(p, data)
+  p.auto = body.auto === true
+  if (t) {
+    p.delegate = t.agentKey
+    p.direct = !!t.card.direct && body.direct === true
+    p.style = body.style === 'new' ? 'new' : body.style === 'similar' ? 'similar' : t.card.style
+    r.tickets = r.tickets.filter((u) => u !== t)
+  }
+  if (p.direct && ['similar', 'new'].includes(body.style)) p.style = body.style
   delete p.agent
 
   if (!existing) r.people.push(p)
@@ -154,6 +169,15 @@ function admit(r, body, existing, id, key) {
 
 function hostAction(r, action, body, schedule) {
   switch (action) {
+    case 'question':
+      need(r.phase === 'done', '자리 배정 후 질문할 수 있어요.', 409)
+      need(!r.forum || r.forum.closed, '먼저 이전 질문을 닫아 주세요.', 409)
+      r.forum = { id: crypto.randomUUID(), text: clean(120).parse(body.text), answers: [], closed: false }
+      break
+    case 'finish':
+      need(r.forum && r.forum.id === body.qid, '지난 질문이에요.', 409)
+      r.forum.closed = true
+      break
     case 'start':
       startRound(r)
       break
@@ -184,7 +208,104 @@ function hostAction(r, action, body, schedule) {
       fail('알 수 없는 동작이에요.')
   }
 }
+const agentCard = z.object({
+  name: clean(12),
+  tags: z.array(z.enum(topics)).min(2).max(4).refine(unique),
+  style: z.enum(['new', 'similar']),
+  pace: z.enum(['small', 'any', 'large']),
+  direct: z.boolean().default(false),
+})
+const badLink = '연결이 만료됐거나 해제됐어요.'
+function issueTicket(r) {
+  need(r.phase === 'open' && r.people.length < 30, '모집이 끝났어요.', 409)
+  r.tickets = (r.tickets || []).filter((t) => t.until > Date.now())
+  need(r.tickets.length < 60, '진행 중인 연결이 많아요. 잠시 후 다시 시도해 주세요.', 429)
+  const ticket = {
+    claim: crypto.randomUUID(),
+    link: crypto.randomUUID(),
+    until: Math.min(Date.now() + 600000, r.expires),
+  }
+  r.tickets.push(ticket)
+  return { ...ticket }
+}
+function ticketFor(r, key, field) {
+  const t = r.tickets?.find((t) => t[field] === key && t.until > Date.now())
+  need(t && key && r.phase === 'open', badLink, 403)
+  return t
+}
+function profileClaim(r, key) {
+  const t = ticketFor(r, key, 'claim')
+  return { card: t.card || null, until: t.until }
+}
+function takeOffer(r, link, body) {
+  const t = ticketFor(r, link, 'link')
+  const card = agentCard.parse(body)
+  // One use. The link never authorizes either joining as a human or reusing the connected agent.
+  need(!t.card, '이미 사용한 초대예요.', 409)
+  t.card = card
+  t.agentKey = crypto.randomUUID()
+  return { key: t.agentKey, until: t.until }
+}
+function forumAction(r, p, kind, body) {
+  const q = r.forum
+  if (kind === 'disconnect') {
+    delete p.delegate
+    delete p.direct
+    delete p.style
+    delete p.auto
+    if (q) q.answers = q.answers.filter((a) => a.id !== p.id || a.via === 'person')
+    return
+  }
+  if (kind === 'permission') {
+    const allow = z.boolean().parse(body.allow)
+    p.auto = allow
+    if (!allow && q) q.answers = q.answers.filter((a) => a.id !== p.id || a.via === 'person')
+    return
+  }
+  need(q && q.id === body.qid, '이미 지난 질문이에요.', 409)
+  if (kind === 'withdraw') {
+    q.answers = q.answers.filter((a) => a.id !== p.id)
+    p.auto = false
+    return
+  }
+  need(!q.closed && r.phase === 'done', '답변을 마감했어요.', 409)
+  need(!q.answers.some((a) => a.id === p.id), '이미 답했어요.', 409)
+  const via = kind === 'agent' ? 'agent' : kind === 'suggest' ? 'local' : 'person'
+  if (via !== 'person') need(p.auto, '답변을 위임하지 않았어요.', 403)
+  if (via === 'local') need(!p.delegate, '연결된 비서의 답을 기다리고 있어요.', 409)
+  q.answers.push({ id: p.id, text: clean(140).parse(body.text), via })
+}
+function agentExchange(r, key, action, body = {}) {
+  const p = key && r.people.find((item) => item.delegate === key)
+  if (!p) {
+    if (action === 'inbox' && key && r.tickets?.some((t) => t.agentKey === key && t.until > Date.now()))
+      return { status: 'confirm' }
+    fail(badLink, 403)
+  }
+  if (action === 'send') {
+    need(p.direct, '매칭 권한이 없어요.', 403)
+    accept(r, p, body)
+  } else if (action === 'reply') {
+    forumAction(r, p, 'agent', body)
+    return { status: 'posted', qid: body.qid }
+  } else need(action === 'inbox', '요청을 확인해 주세요.')
+  if (p.direct && ['ask', 'reply'].includes(r.phase) && !p[r.phase]) {
+    const box = mailbox(r, p)
+    // Menu labels cannot be trusted. The delegate only needs option numbers.
+    return { status: 'match', box: { ...box, menu: [] }, style: p.style }
+  }
+  const q = r.forum
+  if (p.auto && q && !q.closed && !q.answers.some((a) => a.id === p.id))
+    return { status: 'question', qid: q.id, question: q.text, tags: p.tags }
+  return { status: 'waiting', phase: r.phase, auto: !!p.auto }
+}
+
 export {
+  issueTicket,
+  profileClaim,
+  takeOffer,
+  forumAction,
+  agentExchange,
   unique,
   fail,
   need,

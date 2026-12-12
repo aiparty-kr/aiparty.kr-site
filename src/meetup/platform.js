@@ -1,7 +1,23 @@
 import QRCode from 'qrcode'
 import { z } from 'zod'
-import { config, need, fail, view, info, accept, admit, hostAction, startRound, reopen } from './room.js'
-import { hostRelay, guestRelay, keys, fingerprint } from './relay.js'
+import {
+  config,
+  need,
+  fail,
+  view,
+  info,
+  accept,
+  admit,
+  hostAction,
+  issueTicket,
+  profileClaim,
+  takeOffer,
+  forumAction,
+  agentExchange,
+  startRound,
+  reopen,
+} from './room.js'
+import { hostRelay, guestRelay, keys, fingerprint, wake } from './relay.js'
 import { topics } from './engine.js'
 
 const store = sessionStorage
@@ -62,8 +78,16 @@ const summary = z.object({
 })
 const state = summary.extend({
   host: z.literal(false),
+  forum: z
+    .object({
+      id: z.string().uuid(),
+      text: safe(120),
+      closed: z.boolean(),
+      answers: z.array(z.object({ id, text: safe(140), via: z.enum(['agent', 'local', 'person']) })).max(30),
+    })
+    .optional(),
   round: round.optional(),
-  people: z.array(z.object({ id, name: safe(12), ready: z.boolean(), external: z.literal(false) })).max(30),
+  people: z.array(z.object({ id, name: safe(12), ready: z.boolean(), external: z.boolean() })).max(30),
   me: z.object({
     id,
     name: safe(12),
@@ -72,6 +96,9 @@ const state = summary.extend({
     skip: z.boolean(),
     exclude: z.array(index),
     external: z.literal(false),
+    linked: z.boolean(),
+    auto: z.boolean(),
+    direct: z.boolean(),
   }),
   box: z
     .object({
@@ -109,6 +136,28 @@ const state = summary.extend({
 })
 function checked(data, route, code) {
   if (data.error) fail(safe(140).parse(data.error), data.status)
+  if (route === 'link')
+    return z.object({ link: z.string().uuid(), claim: z.string().uuid(), until: z.number() }).parse(data)
+  if (route === 'claim')
+    return z
+      .object({
+        card: z
+          .object({ name: safe(12), tags, pace, style: z.enum(['new', 'similar']), direct: z.boolean() })
+          .nullable(),
+        until: z.number(),
+      })
+      .parse(data)
+  if (route === 'agent/profile') return z.object({ key: z.string().uuid(), until: z.number() }).parse(data)
+  if (route === 'agent/inbox' || route === 'agent/reply')
+    return z
+      .object({
+        status: z.enum(['waiting', 'confirm', 'posted', 'question']),
+        auto: z.boolean().optional(),
+        qid: z.string().uuid().optional(),
+        question: safe(120).optional(),
+        phase: z.string().optional(),
+      })
+      .parse(data)
   if (route === 'me/leave' && data.left === true) return { left: true }
   const out = (route === 'info' ? summary : state).parse(data)
   need(out.code === code && out.expires > Date.now() - 60000, gone, 404)
@@ -127,6 +176,11 @@ function persist(r) {
 }
 function participant(r, { route, token, body, fresh }) {
   if (route === 'info') return info(r)
+  if (route === 'link') return issueTicket(r)
+  if (route === 'claim') return profileClaim(r, token)
+  if (route === 'agent/profile') return takeOffer(r, token, body)
+  if (['agent/inbox', 'agent/reply', 'agent/send'].includes(route))
+    return agentExchange(r, token, route.slice(6), body)
   need(typeof token === 'string' && token.length === 36, '다시 입장해 주세요.', 403)
   const p = r.people.find((o) => o.key === token)
   if (route === 'join') {
@@ -142,7 +196,15 @@ function participant(r, { route, token, body, fresh }) {
       reopen(r)
       schedule(r)
       return { left: true }
+    case 'me/withdraw':
+    case 'me/permission':
+    case 'me/answer':
+    case 'me/suggest':
+    case 'me/disconnect':
+      forumAction(r, p, route.slice(3), body)
+      break
     case 'me/send':
+      need(!p.direct, '외부 비서가 매칭 중이에요.', 409)
       accept(r, p, body)
       break
     case 'me/state':
@@ -160,12 +222,12 @@ async function serve(r) {
     try {
       current(r)
       if (req.route === 'info') return info(r)
-      if (req.route !== 'me/state') {
+      if (!['me/state', 'agent/inbox', 'claim'].includes(req.route)) {
         need(Number.isSafeInteger(req.seq) && req.seq > (r.seq[pub] || 0), '이미 처리한 요청이에요.', 409)
         need(r.seq[pub] || Object.keys(r.seq).length < 256, '방을 다시 열어주세요.')
       }
       const response = participant(r, req)
-      if (req.route !== 'me/state') {
+      if (!['me/state', 'agent/inbox', 'claim'].includes(req.route)) {
         r.seq[pub] = req.seq
         persist(r)
       }
@@ -208,7 +270,8 @@ function prune() {
 }
 prune()
 setInterval(prune, 30000)
-const invite = new URLSearchParams(location.search).get('join')
+const invite =
+  new URLSearchParams(location.search).get('join') || new URLSearchParams(location.search).get('agent')
 const initialPin = new URLSearchParams(location.hash.slice(1)).get('h')
 async function connect(code) {
   const saved = JSON.parse(store.getItem(pinKey(code)) || '{}')
@@ -269,6 +332,7 @@ async function api(path, body, token) {
       return { ended: true }
     }
     if (route !== 'host/state') hostAction(r, route.slice(5), body, schedule)
+    if (['host/question', 'host/finish'].includes(route)) wake(code).catch(() => {})
     persist(r)
     return view(r, null, true)
   }
@@ -310,5 +374,11 @@ export const site = {
   },
   alias,
   authLink,
+  async ticketUrl(code, ticket) {
+    const owner = hosts.get(code)?.room
+    const pin = owner ? await fingerprint(owner.pair.pub) : guests.get(code)?.pin
+    if (!pin) throw Error('밋업을 다시 열어 주세요.')
+    return location.origin + '/meetup/?agent=' + code + '#h=' + pin + '&link=' + ticket.link
+  },
   user,
 }

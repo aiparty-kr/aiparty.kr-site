@@ -1,9 +1,11 @@
+import { examples, mountForum, suggestion } from './forum.js'
+import { connectionUI } from './connect.js'
 import { mountGraph } from './graph.js'
 import { animateMatch, icon } from './match.js'
 import { site } from './platform.js'
 import { scene, demoAgent, art } from './scene.js'
 import { cardRequest, readCard } from './card.js'
-import { fields, topics, meals, decide, questionOf, personal } from './engine.js'
+import { fields, topics, meals, decide, questionOf, personal, hash } from './engine.js'
 import { setup, next, demoCount } from './demo.js'
 
 const offline = typeof OFFLINE_DEMO !== 'undefined' && OFFLINE_DEMO
@@ -127,6 +129,7 @@ function path(part) {
   return state.code + '/' + identity.role + '/' + part
 }
 function page(content, cls = '', label = '', button = '') {
+  forum = null
   graph?.destroy()
   graph = null
   const same = screen === label
@@ -140,6 +143,8 @@ const eyebrow = (t) => `<div class="eyebrow">${t}</div>`
 let film = null,
   graph = null
 function stop() {
+  connector.stop()
+  forum = null
   clearTimeout(timer)
   $('#toast').textContent = ''
   film?.cancel()
@@ -165,7 +170,7 @@ function home() {
     `${art()}<h1>내 비서가 먼저<br>인사할게요.</h1>
     <p>밋업 이름만 정하세요.<br>누구와 앉고 무슨 얘기를 나눌지 비서들이 정해요.</p>
     <div class="actions">${b('code', '코드로 참가', 'dark')}${config.guestOnly ? '' : b('create', '밋업 만들기', 'secondary')}</div>
-    ${b('demo', demoCount + '명 매칭 미리 보기 ' + arrow, 'text preview')}
+    <div class="previews">${b('demo', demoCount + '명 매칭 보기 ' + arrow, 'text preview')}${b('demoforum', '발제 체험 ' + arrow, 'text preview')}</div>
     ${recent.length ? b('recent', '참여 중인 밋업으로 돌아가기', 'muted small') : ''}`,
     'home',
     'home',
@@ -175,9 +180,10 @@ function help() {
   modal(
     '처음 오셨나요?',
     `<h3>1. 밋업에 입장해요</h3><p>진행자는 밋업 이름을 입력하고 QR을 보여 주세요. 참가자는 카메라로 스캔하거나 여섯 자리 코드를 입력해요.</p>
-    <h3>2. 비서에게 맡겨요</h3><p>관심사와 원하는 분위기를 고르면 이 기기의 규칙 기반 비서가 대신 인사해요. ${site ? '쓰던 AI가 고른 취향을 검토한 후 맡길 수도 있어요.' : '직접 연결한 에이전트로도 참여할 수 있어요.'} 진행 중에는 이 화면을 켜 두세요.</p>
+    <h3>2. 비서에게 맡겨요</h3><p>관심사와 원하는 분위기를 고르면 이 기기의 규칙 기반 비서가 대신 인사해요. ${site ? '‘내 에이전트 연결’을 눌러 웹을 조작할 수 있는 비서에게 초대를 보내세요. 비서가 보낸 관심사를 확인하고 원하는 권한만 맡기세요.' : '직접 연결한 에이전트로도 참여할 수 있어요.'} 진행 중에는 이 화면을 켜 두세요.</p>
     <h3>3. 테이블에서 만나요</h3><p>모든 비서가 주제를 제안하고 답한 뒤, 서로의 초대와 취향으로 2~8명씩 자리를 찾아요. 3명부터 마지막 참가 후 90초가 지나면 자동으로 시작해요. 식사는 진행자가 따로 추가할 수 있어요.</p>
-    ${site ? '<h3>로그인과 내 정보</h3><p>회원도 게스트도 참가할 수 있어요. 로그인하면 기존 표시 이름을 선택할 수 있어요. 대화 기록과 회원 번호는 방에 보내지 않아요. 진행자 기기에서 응답을 처리하니 신뢰하는 분의 초대 링크를 이용하세요.</p>' : ''}
+    <h3>4. 함께 답해요</h3><p>자리가 정해지면 진행자가 ‘모두에게 질문하기’를 누르세요. 직접 답하거나 이번 모임에 한해 비서에게 답변을 맡길 수 있어요.</p>
+    ${site ? '<h3>스킬로 참가</h3><p>도구를 실행할 수 있는 비서에게 <a href="/meetup/skill.md" target="_blank" rel="noopener noreferrer">skill.md</a>와 밋업 초대 링크를 함께 보내세요. 비서가 돌려주는 확인 링크를 열어 등록을 마치세요.</p><h3>로그인과 내 정보</h3><p>회원도 게스트도 참가할 수 있어요. 로그인하면 기존 표시 이름을 선택할 수 있어요. 대화 기록과 회원 번호는 방에 보내지 않아요. 진행자 기기에서 응답을 처리하니 신뢰하는 분의 초대 링크를 이용하세요.</p>' : ''}
     <small>AIPARTY 밋업 연구용 시제품. 모임 참여는 지지 의사로 기록되지 않아요. 방은 6시간 후 만료돼요.</small>`,
   )
 }
@@ -239,6 +245,15 @@ async function join(code, force = false) {
     }
   }
   interest()
+  if (site && initialClaim) {
+    const key = initialClaim
+    initialClaim = ''
+    try {
+      if (!(await connector.claim(code, key))) toast('비서가 아직 등록되지 않았어요.')
+    } catch (e) {
+      error(e)
+    }
+  }
 }
 function appleChoice() {
   return `${
@@ -254,12 +269,87 @@ function appleChoice() {
       : ''
   }`
 }
+let forum = null,
+  initialClaim = '',
+  demoBurst = false
+const connector = connectionUI({
+  api,
+  modal,
+  button: b,
+  copy,
+  esc,
+  toast,
+  site,
+  sheet,
+  update: (card) => {
+    Object.assign(edit, card, { auto: false, canMatch: card.direct, direct: false })
+    interest()
+    toast('비서가 보낸 관심사와 권한을 확인해 주세요.')
+  },
+})
+const autoControl = () =>
+  state.demo
+    ? ''
+    : `<label class="mandate"><input type="checkbox" id="consent" ${edit.auto ? 'checked' : ''}>
+  <span><strong>발제에 비서가 대신 답하기</strong><small>${edit.claim || edit.linked ? '연결한 비서에게 발제 질문을 보내고' : '이 기기에서 관심사별 예시 문장으로'} 이번 밋업에 공개할 제안을 자동으로 올려요. 내 의견이나 투표로 집계되지 않아요.</small></span></label>`
+function askQuestion() {
+  modal(
+    '모두에게 질문하기',
+    `<p>${state.demo ? '가상 비서 20명이 관심사별 예시를 답해요.' : '답변을 맡긴 비서에게 질문이 전달돼요. 질문과 답변은 방에 공개돼요.'}</p>
+  <textarea id="question" maxlength="120" rows="3" placeholder="여러분은 어떻게 생각하세요?" aria-label="발제 질문"></textarea>
+  <div class="examples">${examples.map((q, i) => b('example:' + i, q, 'example')).join('')}</div>
+  ${b('publish-question', '전체에게 묻기', 'dark mt')}`,
+  )
+  $('#question').focus()
+}
+function fireDemo(text) {
+  const r = state,
+    q = (r.forum = { id: crypto.randomUUID(), text, answers: [], closed: false }),
+    ticket = gen
+  forum.sync(r)
+  const order = [...r.people].sort((a, b) => hash(a.name + text) - hash(b.name + text))
+  order.forEach((p, i) => {
+    setTimeout(
+      () => {
+        if (ticket !== gen || state !== r || r.forum !== q || q.closed || !forum) return
+        let answer = suggestion(p, text, r.people.indexOf(p), true)
+        for (let j = 0; j < 8 && q.answers.some((a) => a.text === answer); j++) {
+          answer = suggestion({ ...p, id: p.id + '-' + j }, text, r.people.indexOf(p) + j + 1, true)
+        }
+        q.answers.push({ id: p.id, via: 'local', text: answer })
+        if (q.answers.length === r.count) q.closed = true
+        forum.sync(r)
+      },
+      550 + i * 147 + (hash(p.id + text) % 117),
+    )
+  })
+}
+async function myAction(route, body = {}) {
+  const member = stash(state.code, 'me')
+  if (!member.token) return
+  const r = await api(state.code + '/me/' + route, body, member.token)
+  state = identity.role === 'host' ? await api(path('state'), null, identity.token) : r
+  if (sheet.open) sheet.close()
+  draw()
+}
+async function permissions() {
+  const r = state.host ? await api(state.code + '/me/state', null, stash(state.code, 'me').token) : state
+  modal(
+    '비서에게 맡긴 범위',
+    `<h3>${r.me.linked ? '외부 비서 연결됨' : '이 기기의 규칙 기반 비서'}</h3>
+ <p>${r.me.auto ? '발제 질문에 대신 답할 수 있어요. 끄면 이번 질문의 답변도 철회돼요.' : '자동 답변이 꺼져 있어요. 켜면 현재 질문부터 방이 끝날 때까지 비서가 답변을 공개할 수 있어요.'}</p>
+ ${b('allow:' + (r.me.auto ? 'no' : 'yes'), r.me.auto ? '자동 답변 끄기' : '자동 답변 켜기', 'dark')}
+ ${r.me.linked ? b('disconnect', '비서 연결 해제', 'text mt') : ''}`,
+  )
+}
+
 function interest() {
   page(
     `${step(1, '무엇을 바꾸고 싶나요?', '이야기할 주제를 2~4개 골라 주세요. 첫 번째가 가장 중요해요.')}
-    <input id="name" placeholder="오늘 쓸 별명" aria-label="별명" maxlength="12" value="${esc(edit.name)}" autocomplete="off">
+    ${site && !state.demo && !edit.linked ? (edit.claim ? `<div class="paired">비서 등록 완료 ${b('unclaim', '취소')}</div>` : b('connect', '내 에이전트 연결 ' + arrow, 'secondary mb')) : ''}
+    <input id="name"  placeholder="오늘 쓸 별명" aria-label="별명" maxlength="12" value="${esc(edit.name)}" autocomplete="off">
     ${site && !state.demo ? b('alias', '로그인해서 표시 이름 쓰기', 'text identity-option') : ''}
-    <div class="bar section"><span>관심사 &nbsp;<small id="tagcount">2~4개</small></span>${b('byoa', '쓰던 AI로 채우기 ' + arrow)}</div>
+    <div class="bar section"><span>관심사 &nbsp;<small id="tagcount">2~4개</small></span>${site ? '' : b('byoa', '쓰던 AI로 채우기 ' + arrow)}</div>
     <div class="fields">${fields.map(([name, group]) => `<section><h3>${name}</h3><div class="line">${group.map((t) => b('tag:' + topics.indexOf(t), esc(t), 'chip')).join('')}</div></section>`).join('')}</div>
     <div class="section">편한 자리</div>
     ${segment(
@@ -281,12 +371,16 @@ function interest() {
       edit.style,
     )}
     ${state.menu.length ? '' : appleChoice()}
+    ${autoControl()}
+    ${edit.claim && edit.canMatch ? `<label class="mandate"><input type="checkbox" id="direct" ${edit.direct ? 'checked' : ''}><span><strong>매칭도 연결한 비서에게 맡기기</strong><small>익명 관심사와 제안을 받아 직접 상대를 골라요. 메뉴가 있으면 투표도 맡겨요. 꺼두면 이 기기에서 매칭해요.</small></span></label>` : ''}
     <div class="stack">${b('meal', state.menu.length ? '다음' : '내 비서에게 맡기기', 'dark')}</div>
-    ${state.menu.length ? '' : `<p class="foot">${state.demo ? '미리 보기예요. 이 탭에서만 계산해요.' : site ? '자리와 주제만 맡겨요. 별명은 방에, 관심사는 다른 비서에게 보여요. 진행자 기기에서 최대 6시간 처리해요.' : '이 밋업의 자리와 대화 주제만 맡겨요. 별명은 방에, 관심사는 다른 비서에게 보여요. 방은 6시간 후 사라져요.'}</p>`}`,
+    ${state.menu.length ? '' : `<p class="foot">${state.demo ? '미리 보기예요. 이 탭에서만 계산해요.' : site ? '별명은 방에, 관심사는 다른 비서에게 보여요. 진행자 기기에서 최대 6시간 처리해요.' : '이 밋업의 자리와 대화 주제만 맡겨요. 별명은 방에, 관심사는 다른 비서에게 보여요. 방은 6시간 후 사라져요.'}</p>`}`,
     '',
     'interest',
     b(identity.token ? 'backroom' : 'home', '취소'),
   )
+  if ($('#direct')) $('#direct').onchange = (e) => (edit.direct = e.target.checked)
+  if ($('#consent')) $('#consent').onchange = (e) => (edit.auto = e.target.checked)
   $('#name').oninput = (e) => (edit.name = e.target.value)
   updateTags()
 }
@@ -348,7 +442,18 @@ async function register() {
   }
   const r = await api(
     state.code + '/join',
-    { tags, name: name.trim(), pace, exclude, skip, menu: state.menu },
+    {
+      tags,
+      name: name.trim(),
+      pace,
+      exclude,
+      skip,
+      style,
+      menu: state.menu,
+      claim: edit.claim,
+      auto: !!edit.auto,
+      direct: !!edit.direct,
+    },
     identity.token,
   )
   pref = { style, likes, apple }
@@ -400,7 +505,7 @@ async function poll() {
     if (epoch !== gen || busy || !active) return
     // A host may have joined from this very browser. Keep that local delegate running in host view.
     const member = stash(r.code, 'me')
-    const alsoHost = r.host && member.token && ['ask', 'reply'].includes(r.phase)
+    const alsoHost = r.host && member.token && (['ask', 'reply'].includes(r.phase) || !!r.forum)
     if (alsoHost) {
       try {
         r = await api(r.code + '/me/state', null, member.token)
@@ -423,6 +528,19 @@ async function poll() {
       if (epoch !== gen || busy || !active) return
       r = await api(r.code + '/me/send', { ...decide(r.box, pref, advice), phase, round }, member.token)
     }
+    if (
+      r.me?.auto &&
+      !r.me.linked &&
+      r.forum &&
+      !r.forum.closed &&
+      !r.forum.answers.some((a) => a.id === r.me.id) &&
+      epoch === gen &&
+      !busy &&
+      active
+    ) {
+      const q = r.forum
+      r = await api(r.code + '/me/suggest', { qid: q.id, text: suggestion(r.me, q.text) }, member.token)
+    }
     if (alsoHost && epoch === gen) r = await api(path('state'), null, identity.token)
     if (epoch === gen && !busy && active) {
       if (r.phase !== state.phase && sheet.open) sheet.close()
@@ -444,7 +562,14 @@ async function poll() {
 function nextPoll() {
   const delay =
     site && active && identity.role === 'me' && !stash(state.code, 'host').token
-      ? (state.phase === 'done' ? 20000 : state.phase === 'open' ? 4500 : 2200) + Math.random() * 900
+      ? (state.phase === 'done'
+          ? state.forum && !state.forum.closed
+            ? 3000
+            : 6900
+          : state.phase === 'open'
+            ? 4500
+            : 2200) +
+        Math.random() * 900
       : 1350
   setTimeout(() => {
     poll()
@@ -452,6 +577,12 @@ function nextPoll() {
   }, delay)
 }
 nextPoll()
+window.addEventListener('meetup-poll', () => {
+  if (active && state?.phase === 'done') {
+    poll()
+    setTimeout(poll, 1400)
+  }
+})
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) poll()
 })
@@ -461,6 +592,10 @@ const names = (list, remove = false) =>
   `<div class="names">${list.map((p) => b(remove ? 'kick:' + p.id : 'noop', avatar(p) + '<span class="truncate">' + esc(p.name) + '</span>', 'row', remove ? '' : 'tabindex="-1"')).join('')}</div>`
 function draw() {
   const r = state
+  if (r.phase === 'done' && screen === 'cinema' && forum && !r.demo) {
+    forum.sync(r)
+    return
+  }
   const key = JSON.stringify([
     r.phase,
     r.startsAt,
@@ -504,6 +639,7 @@ function lobby() {
       ${site ? '<p class="small mb">이 탭이 방을 운영해요. 종료할 때까지 켜 두세요.</p>' : ''}
       ${local ? '<p class="small mb">이 주소는 이 Mac에서만 열려요. 휴대폰 초대는 Wi-Fi용 실행 파일을 이용하세요.</p>' : ''}
       <div class="row" style="justify-content:center">${b('copy', '링크 복사', 'secondary sm')}${b('guest', stash(r.code, 'me').token ? '내 자리 보기' : '나도 참가', 'secondary sm')}</div>
+    ${site && qr ? b('copy-room-instructions', '에이전트용 초대 복사', 'text small mt') : ''}
     </div>
     <div><div class="bar"><div><span class="count">${r.count}</span> <small>/ 30명</small></div>${b('start', '바로 시작', 'dark sm', r.count < 3 ? 'disabled' : '')}</div>
     <div class="progress"><b style="width:${(r.count * 100) / 30}%"></b></div>
@@ -521,9 +657,9 @@ function waiting() {
   page(
     `<div class="center">${art()}${eyebrow(esc(r.title) + ' · ' + r.count + '명')}<h1>준비됐어요, ${esc(r.me.name)}님.</h1>
     <p class="sub">${statusText(r)}<br>대화가 끝날 때까지 화면을 켜 두세요.</p>
-    <span class="pill">${r.me.external ? '외부 비서 연결 모드' : pref.apple && config.apple ? '이 Mac의 온디바이스 AI' : '이 기기의 규칙 기반 비서'}</span></div>
+    <span class="pill">${r.me.linked ? '등록한 외부 비서' : r.me.external ? '외부 비서 연결 모드' : pref.apple && config.apple ? '이 Mac의 온디바이스 AI' : '이 기기의 규칙 기반 비서'}</span></div>
     <div class="stack">${r.me.external ? b('revoke', '기본 비서로 돌아가기', 'secondary') : site ? '' : b('pair', '내 에이전트 직접 연결', 'secondary')}
-    ${b('edit', '내 취향 수정')}</div>
+    ${b('edit', '내 취향 수정')}${b('permissions', '비서 설정', 'text small')}</div>
     <div class="bar mt">${b('leave', '나가기', 'muted small')}${stash(r.code, 'host').token ? b('host', '진행 화면으로') : ''}</div>`,
     '',
     'waiting',
@@ -547,6 +683,7 @@ function talking() {
     $('#stage-count').textContent = count
     if ($('#pending')) $('#pending').textContent = waitingFor
     if ($('#return-local')) $('#return-local').hidden = !r.me?.external
+    if ($('#return-device')) $('#return-device').hidden = !r.me?.direct
     return
   }
   page(
@@ -562,6 +699,7 @@ function talking() {
           ? b('revoke', '기본 비서로 돌아가기', 'text', 'id="return-local"')
           : ''
     }
+    ${r.me?.direct ? b('disconnect', '외부 비서 연결 해제', 'secondary', 'id="return-device"') : ''}
     ${!r.host ? b('leave', '참여 철회', 'small muted') : ''}`,
     '',
     'talk',
@@ -633,7 +771,7 @@ function showBoard(play = false, focus = state.me) {
   page(
     `<div class="summit"><div class="phase-label"></div>
     <div class="bar"><h1 id="stage-title"></h1>${r.demo ? b('replay', '↻ 다시 보기', 'text replay map-only') : ''}</div>
-    <p class="phase-detail"></p></div>
+    <div class="phase-strip"><p class="phase-detail"></p><div class="forum-dock map-only"></div></div></div>
     <div class="match-floor ${play ? 'playing' : 'settled'}">
       <div class="constellation" role="group" aria-label="테이블 지도"><canvas aria-hidden="true"></canvas></div>
       <div class="graph-tools map-only">${ctrls}</div>
@@ -688,6 +826,12 @@ function showBoard(play = false, focus = state.me) {
     $('.phase-detail').textContent =
       r.count + '명 · ' + tables.length + '개 테이블 · 제안과 답장 ' + r.result.exchanges + '쌍'
     graph.start()
+    forum = mountForum($('main'), { owner })
+    forum.sync(r)
+    if (r.demo && demoBurst) {
+      demoBurst = false
+      fireDemo(examples[0])
+    }
   }
   if (play) {
     $('.constellation').inert = true
@@ -715,7 +859,7 @@ function conversation(l) {
 }
 function demo(user) {
   stop()
-  if (!offline) history.replaceState(null, '', base + '?demo')
+  if (!offline) history.replaceState(null, '', base + (demoBurst ? '?demo&ask' : '?demo'))
   state = setup(demoCount, false)
   identity = {}
   if (user) {
@@ -724,7 +868,7 @@ function demo(user) {
   }
   next(state)
   next(state)
-  showBoard(true)
+  showBoard(!demoBurst)
 }
 function recent() {
   modal(
@@ -772,7 +916,7 @@ async function handle(target) {
         cache.setItem(
           'party:draft:' + r.code,
           JSON.stringify({
-            fields: { name, tags, style, pace },
+            fields: { name, tags, style, pace, claim: edit.claim, canMatch: edit.canMatch },
             until: Date.now() + 600000,
             expires: Date.now() + 600000,
           }),
@@ -784,6 +928,74 @@ async function handle(target) {
       $('#name').focus()
       return
     }
+    case 'connect':
+      return connector.invite(r.code)
+    case 'share-agent':
+      return connector.share()
+    case 'copy-agent':
+      return connector.copyLink()
+    case 'copy-instructions':
+      return connector.copyInstructions()
+    case 'copy-room-instructions':
+      return qr && connector.copyInstructions(qr.url)
+    case 'unclaim':
+      delete edit.claim
+      edit.direct = false
+      edit.auto = false
+      return interest()
+    case 'disconnect':
+      return myAction('disconnect')
+    case 'ask':
+      return askQuestion()
+    case 'example':
+      $('#question').value = examples[n]
+      return
+    case 'publish-question': {
+      const text = $('#question').value.trim()
+      if (!text || /[<>\p{Cc}\p{Cf}]/u.test(text)) return toast('질문을 한 줄로 적어 주세요.')
+      if (r.demo) {
+        sheet.close()
+        return fireDemo(text)
+      }
+      await action('question', { text })
+      sheet.close()
+      return
+    }
+    case 'showforum':
+      return forum.show()
+    case 'mapback':
+      return forum.hide()
+    case 'finish':
+      if (r.demo) {
+        r.forum.closed = true
+        return forum.sync(r)
+      }
+      return action('finish', { qid: r.forum.id })
+    case 'burst':
+      return fireDemo(r.forum.text)
+    case 'permissions':
+      return permissions()
+    case 'allow':
+      return myAction('permission', { allow: n === 'yes' })
+    case 'withdraw':
+      return myAction('withdraw', { qid: r.forum.id })
+    case 'writeanswer':
+      return modal(
+        '직접 답하기',
+        `<p>${esc(r.forum.text)}</p><textarea id="answer" maxlength="140" rows="3" placeholder="이 방에 공개할 한 문장"></textarea>${b('post:' + r.forum.id, '답변 공개', 'dark mt')}`,
+      )
+    case 'post':
+      return myAction('answer', { qid: n, text: $('#answer').value.trim() })
+    case 'readanswer': {
+      const item = r.forum.answers.find((a) => a.id === n)
+      if (item)
+        modal(
+          esc(person(n).name) + (item.via === 'person' ? '님의 답변' : '님의 비서'),
+          `<p>${esc(r.forum.text)}</p><h3 class="section">${esc(item.text)}</h3><small>${item.via === 'person' ? '직접 작성' : r.demo ? '가상 비서의 예시' : item.via === 'agent' ? '외부 비서의 제안' : '이 기기의 규칙 기반 제안'}</small>`,
+        )
+      return
+    }
+
     case 'noop':
       return
     case 'help':
@@ -792,6 +1004,9 @@ async function handle(target) {
       return home()
     case 'close':
       return sheet.close()
+    case 'demoforum':
+      demoBurst = true
+      return demo()
     case 'demo':
       return demo()
     case 'skipfilm':
@@ -1019,7 +1234,14 @@ async function init() {
   }
   config = await api('config')
   const search = new URLSearchParams(location.search)
+  if (site && search.has('agent'))
+    return connector.agentPage(search.get('agent'), new URLSearchParams(location.hash.slice(1)).get('link'))
+  if (site && search.has('join')) {
+    initialClaim = new URLSearchParams(location.hash.slice(1)).get('claim')
+    history.replaceState(null, '', location.pathname + location.search)
+  }
   if (!search.has('demo')) readAccount()
+  if (search.has('demo') && search.has('ask')) demoBurst = true
   for (const role of ['host', 'me'])
     if (/^\d{6}$/.test(search.get(role))) return resume(search.get(role), role)
   if (search.has('join')) return join(search.get('join'))
