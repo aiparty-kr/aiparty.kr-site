@@ -1,21 +1,12 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import publicFounders from "../data/public-founders.json";
-import { treatise } from "../data/treatise";
-import Treatise from "../components/Treatise.astro";
-import { abridge } from "../data/treatise-view";
 
-// 첫 화면에는 논고 축약본(두 단계까지)을 처음부터 펼쳐 둡니다. 전문은 /treatise에 있습니다.
-const abridged = abridge(treatise);
-// 목차에는 큰 번호(1, 2 …)마다 첫 문장을 줄여 보여 줍니다.
-const chapters = treatise.filter((item) => !item.n.includes("."));
-const shorten = (text: string) => {
-	const first = text.split(/[.,(]/)[0].trim();
-	return first.length > 18 ? `${first.slice(0, 17)}…` : first;
-};
+// 첫 화면에는 선언문(Day 2 글)을 둡니다. 논고 전문은 /treatise에 그대로 있습니다.
 const toc = [
-	...chapters.map((top) => ({ id: `t-${top.n}`, label: `${top.n}  ${shorten(top.text)}` })),
+	{ id: "treatise", label: "인류를 위한 (신)민주주의 제안" },
 	{ id: "join", label: "함께 바꾸자" },
+	{ id: "founding-members", label: "발기인 동의서" },
 ];
 
 // 얼굴 이미지를 받은 뒤 프로필을 재확인하고 공개합니다.
@@ -33,20 +24,20 @@ const organizerTotal = organizers.length;
 
 <Layout title="AIP · 인류를 위한 (신)민주주의 OS" bodyClass="luma-shell luma-home antialiased overflow-x-hidden">
 	<Fragment slot="head">
-		<meta name="description" content="사람들은 서로 다르다. AIP의 「민주주의 2.0에 대한 논고」. 목소리 큰 소수도 한몫, 바쁜 다수도 한몫." />
+		<meta name="description" content="우리 중에 계엄을 원한 사람이 있었나. 우리는 합리적 다수의 에이전틱 정치를 제안한다." />
 		<link rel="canonical" href="https://aiparty.kr/" />
 		<link rel="dns-prefetch" href="https://t1.daumcdn.net" />
 		<meta property="og:type" content="website" />
 		<meta property="og:url" content="https://aiparty.kr/" />
 		<meta property="og:title" content="AIP · 인류를 위한 (신)민주주의 OS" />
-		<meta property="og:description" content="사람들은 서로 다르다. AIP의 「민주주의 2.0에 대한 논고」." />
+		<meta property="og:description" content="우리 중에 계엄을 원한 사람이 있었나. 우리는 합리적 다수의 에이전틱 정치를 제안한다." />
 		<meta property="og:image" content="https://aiparty.kr/og-main-v3.png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 		<meta property="og:site_name" content="AIP · AI Party" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content="AIP · 인류를 위한 (신)민주주의 OS" />
-		<meta name="twitter:description" content="사람들은 서로 다르다. AIP의 「민주주의 2.0에 대한 논고」." />
+		<meta name="twitter:description" content="우리 중에 계엄을 원한 사람이 있었나. 우리는 합리적 다수의 에이전틱 정치를 제안한다." />
 		<meta name="twitter:image" content="https://aiparty.kr/og-main-v3.png" />
 	</Fragment>
 
@@ -55,7 +46,7 @@ const organizerTotal = organizers.length;
 	<!-- 상단 바 -->
 	<header class="c-header home-header">
 		<div class="c-nav-inner home-nav-inner">
-			<a href="/" class="c-brand"><img src="/favicon.svg" width="28" height="28" alt="" />AIP · AI Party</a>
+			<a href="/" class="c-brand"><img src="/favicon.svg" width="28" height="28" alt="AIP · AI Party" /></a>
 			<nav aria-label="커뮤니티" class="c-nav home-nav">
 				<button id="toc-toggle" type="button" class="home-toc-toggle" aria-label="목차 열기" aria-expanded="false" aria-controls="toc-overlay">소개 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
 				<a href="/dashboard">발기인 현황</a>
@@ -79,7 +70,7 @@ const organizerTotal = organizers.length;
 
 		<section id="brief">
 			<div class="max-w-4xl mx-auto px-6">
-				<h1 class="t-title">민주주의 2.0에 대한 논고</h1>
+				<h1 class="t-title">인류를 위한 (신)민주주의 제안</h1>
 				<div class="mt-6 flex flex-wrap gap-3">
 					<a href="#founding-members" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-900 bg-white rounded-full hover:bg-stone-200 transition-colors tracking-[-0.14px]">발기인 되기</a>
 					<a href="https://calendar.google.com/appointments/schedules/AcZssZ3lZGCtzQccqigLkDvrFf3pcJfnFn5QDBVwRc6KwgZ6eJbQQrMSJe3v_hR4eYk1RBOIpSgTGQck" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-200 border border-stone-600 rounded-full hover:bg-white/10 transition-colors tracking-[-0.14px]">커피챗 하기</a>
@@ -87,10 +78,25 @@ const organizerTotal = organizers.length;
 			</div>
 		</section>
 
-		<section id="treatise" aria-label="AIP 논고 축약본">
+		<section id="treatise" aria-label="인류를 위한 (신)민주주의 제안">
 			<div class="max-w-4xl mx-auto px-6">
-				<Treatise items={abridged} all={treatise} fullPath="/treatise" />
-				<p class="t-full"><a href="/treatise">전문 읽기 · 명제 {treatise.length}개</a></p>
+				<div class="manifesto">
+					<p>우리 중에 계엄을 원한 사람이 있었나.<br/>대법원장 탄핵을 원한 사람이 있었나.</p>
+					<p>없다.</p>
+					<p>지금의 정치는 양쪽 끝 1%의 독재다.<br/>주거니 받거니.<br/>제 삶을 사느라 바쁜 99%는<br/>그들에게 휘둘린다.</p>
+					<p class="m-gap">정상적이고 합리적인 다수에 대한<br/>극단적 소수의 독재.</p>
+					<p>소수가 다수를 선동하고 강제한다.<br/>알고리즘과 숏폼이 그 일을 거든다.<br/>그 뜻대로 국회의원 몇 명만 주무르면 된다.<br/>지금의 시스템은 그렇게 돌아간다.</p>
+					<p class="m-gap">내 잘못도 있다.</p>
+					<p>처음 참치상사를 시작했을 때<br/>정치판에는 릴스나 바이럴을 하는 팀도,<br/>그런 콘텐츠도 거의 없었다.</p>
+					<p>아버지의 선거에서,<br/>대선 후보들의 선거에서<br/>나는 바이럴 콘텐츠를 만들었다.<br/>수백, 수천만 조회수.</p>
+					<p>유권자와 정치인의 소통,<br/>그 접점을 늘려주겠다고 시작했던 일이<br/>지금의 결과로 이어졌다는 생각에<br/>잠 못 이룬 적도 있다.</p>
+					<p class="m-gap">민주당 권리당원 152만 명.<br/>국민의힘 책임당원 92만 명.<br/>둘을 더해도 250만 명이 안 된다.<br/>국민 100명 중 5명.</p>
+					<p>그런데 그들이 나머지 5천만 명에게<br/>무언가를 강제할 수 있다.<br/>한국 정치는 그들이 원하는 대로<br/>굴러갈 수밖에 없다.</p>
+					<p class="m-gap">극단적인 소수에게<br/>지배당할 수밖에 없는 알고리즘 정치.</p>
+					<p>천만 명의 에이전트가<br/>시민 개개인의 가치관과 이해관계를 대변해<br/>대신 정치에 목소리를 낸다면 어떨까?</p>
+					<p>우리는 합리적 다수의 에이전틱 정치를 제안한다.</p>
+					<p>우리는 인류를 위해,<br/>300년간 그대로인 민주주의를 업데이트하겠다.</p>
+				</div>
 			</div>
 		</section>
 
@@ -99,8 +105,7 @@ const organizerTotal = organizers.length;
 				<h2 class="text-[28px] sm:text-[36px] font-semibold text-white leading-[1.3] tracking-[-0.32px] mb-8 text-balance">함께 바꾸자</h2>
 				<div class="space-y-5 text-[16px] text-stone-300 leading-8 tracking-[-0.16px] max-w-xl">
 					<p class="text-white font-medium">2028년 총선,<br/>민주주의 2.0을 만들 사람들이 국회에 들어간다.</p>
-					<p>발기인에게는 당비도, 행사 참석 의무도 없다.</p>
-					<p>자기만의 길을 가는 사람이 성공하는 나라에<br/>이름 하나를 보태 달라.</p>
+					<p>당신의 이름을 보태 달라.</p>
 				</div>
 				<div class="mt-9 flex flex-wrap gap-3">
 					<a href="#founding-members" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-900 bg-white rounded-full hover:bg-stone-200 transition-colors tracking-[-0.14px]">발기인 되기</a>
@@ -430,6 +435,9 @@ const organizerTotal = organizers.length;
 			.home-content #join .space-y-5 { color: var(--c-muted); }
 			.home-content .t-title { font-size: 24px; font-weight: 500; line-height: 1.4; letter-spacing: -.5px; }
 			.home-content #treatise { margin-top: 40px; }
+			.manifesto p { margin: 0 0 20px; font-size: 16px; line-height: 2; letter-spacing: -.2px; color: var(--c-text); }
+			.manifesto p.m-gap { margin-top: 52px; }
+			@media (max-width: 720px) { .manifesto p { font-size: 15px; line-height: 1.95; } }
 			.t-full { margin-top: 48px; font-size: 14px; }
 			.t-full a { color: var(--c-text); text-decoration: underline; text-decoration-color: var(--c-muted); text-underline-offset: 3px; }
 			.home-content h1, .home-content h2 { font-weight: 500; letter-spacing: -.5px; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
