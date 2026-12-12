@@ -1985,3 +1985,37 @@ main.cinema {
     line-height: 1.38;
   }
 }
+.approval,
+.host-approvals {
+  padding: 14px 16px;
+  text-align: left;
+}
+.approval small {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #325986;
+  overflow-wrap: anywhere;
+}
+.approval button {
+  flex: none;
+  white-space: nowrap;
+}
+.host-approvals {
+  margin-top: 14px;
+}
+.host-approvals .text {
+  margin-top: 6px;
+}
+.expired {
+  font-size: 14px;
+  color: #8c4908;
+  margin: 0 0 12px;
+}
+.signal-box.approval {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}

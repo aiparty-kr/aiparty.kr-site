@@ -11,6 +11,7 @@ import {
   hostAction,
   issueTicket,
   profileClaim,
+  cancelTicket,
   takeOffer,
   forumAction,
   agentExchange,
@@ -138,6 +139,7 @@ function checked(data, route, code) {
   if (data.error) fail(safe(140).parse(data.error), data.status)
   if (route === 'link')
     return z.object({ link: z.string().uuid(), claim: z.string().uuid(), until: z.number() }).parse(data)
+  if (route === 'cancel-link') return z.object({ cancelled: z.literal(true) }).parse(data)
   if (route === 'claim')
     return z
       .object({
@@ -177,6 +179,7 @@ function persist(r) {
 function participant(r, { route, token, body, fresh }) {
   if (route === 'info') return info(r)
   if (route === 'link') return issueTicket(r)
+  if (route === 'cancel-link') return cancelTicket(r, token)
   if (route === 'claim') return profileClaim(r, token)
   if (route === 'agent/profile') return takeOffer(r, token, body)
   if (['agent/inbox', 'agent/reply', 'agent/send'].includes(route))
@@ -256,6 +259,8 @@ function expire(code) {
     pinKey(code),
     'meetup-join:' + code,
     'party:draft:' + code,
+    'meetup-approval:' + code,
+    'meetup-agent:' + code,
     'party:' + code + ':me',
     'party:' + code + ':host',
   ])
@@ -264,6 +269,8 @@ function expire(code) {
 function prune() {
   for (const k of Object.keys(store)) {
     if (/^meetup-join:\d{6}$/.test(k) && JSON.parse(store.getItem(k)).until < Date.now()) store.removeItem(k)
+    if (/^meetup-agent:\d{6}$/.test(k) && JSON.parse(store.getItem(k)).expires < Date.now())
+      store.removeItem(k)
     if (!/^meetup-(host|pin):\d{6}$/.test(k)) continue
     if (JSON.parse(store.getItem(k)).expires < Date.now()) expire(k.slice(-6))
   }

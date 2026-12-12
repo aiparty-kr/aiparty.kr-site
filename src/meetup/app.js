@@ -163,6 +163,12 @@ function home() {
   if (site && new URLSearchParams(location.search).has('demo')) readAccount()
   stop()
   history.replaceState(null, '', base)
+  const pending = site
+    ? Object.keys(cache)
+        .filter((k) => /^meetup-approval:\d{6}$/.test(k))
+        .map((k) => k.slice(-6))
+        .filter((c) => connector.saved(c))
+    : []
   const recent = Object.keys(cache)
     .filter((k) => /^party:\d{6}:(me|host)$/.test(k))
     .reverse()
@@ -171,6 +177,7 @@ function home() {
     <p>밋업 이름만 정하세요.<br>누구와 앉고 무슨 얘기를 나눌지 비서들이 정해요.</p>
     <div class="actions">${b('code', '코드로 참가', 'dark')}${config.guestOnly ? '' : b('create', '밋업 만들기', 'secondary')}</div>
     <div class="previews">${b('demo', demoCount + '명 매칭 보기 ' + arrow, 'text preview')}${b('demoforum', '발제 체험 ' + arrow, 'text preview')}</div>
+    ${pending.map((c) => b('resume-approval:' + c, (connector.saved(c)?.ready ? '승인 대기' : '비서 연결 확인') + ' · ' + c, 'secondary sm mt')).join('')}
     ${recent.length ? b('recent', '참여 중인 밋업으로 돌아가기', 'muted small') : ''}`,
     'home',
     'home',
@@ -245,14 +252,10 @@ async function join(code, force = false) {
     }
   }
   interest()
-  if (site && initialClaim) {
+  if (site) {
     const key = initialClaim
     initialClaim = ''
-    try {
-      if (!(await connector.claim(code, key))) toast('비서가 아직 등록되지 않았어요.')
-    } catch (e) {
-      error(e)
-    }
+    await connector.restore(code, key)
   }
 }
 function appleChoice() {
@@ -281,10 +284,22 @@ const connector = connectionUI({
   toast,
   site,
   sheet,
+  waiting: (status) => {
+    if (!['interest', 'meal'].includes(screen)) return
+    if (status === 'expired') {
+      delete edit.claim
+      edit.auto = false
+      edit.direct = false
+    }
+    edit.approval = status
+    interest()
+  },
   update: (card) => {
+    if (!['interest', 'meal'].includes(screen)) return
+    edit.approval = 'ready'
     Object.assign(edit, card, { auto: false, canMatch: card.direct, direct: false })
     interest()
-    toast('비서가 보낸 관심사와 권한을 확인해 주세요.')
+    window.scrollTo(0, 0)
   },
 })
 const autoControl = () =>
@@ -345,8 +360,23 @@ async function permissions() {
 
 function interest() {
   page(
-    `${step(1, '무엇을 바꾸고 싶나요?', '이야기할 주제를 2~4개 골라 주세요. 첫 번째가 가장 중요해요.')}
-    ${site && !state.demo && !edit.linked ? (edit.claim ? `<div class="paired">비서 등록 완료 ${b('unclaim', '취소')}</div>` : b('connect', '내 에이전트 연결 ' + arrow, 'secondary mb')) : ''}
+    `${edit.claim ? step(1, '비서가 도착했어요', '아래 내용을 확인하고 승인하면 밋업에 참가해요.') : step(1, '무엇을 바꾸고 싶나요?', '이야기할 주제를 2~4개 골라 주세요. 첫 번째가 가장 중요해요.')}
+    ${
+      site && !state.demo && !edit.linked
+        ? edit.claim
+          ? `<div class="paired approval" role="status"><div><strong>승인 대기</strong><small>${esc(edit.name)} · ${esc(edit.tags.join(' · '))}</small></div>${b('review-agent', '권한 확인 ↓', 'dark sm')}</div>`
+          : edit.approval === 'waiting'
+            ? `<div class="signal-box approval" role="status"><div><strong>비서 응답 대기</strong><small>답이 오면 여기서 승인할 수 있어요.</small></div>${b('connect', '초대 보기', 'text small')}</div>`
+            : (edit.approval === 'expired'
+                ? '<p class="expired" role="status">이전 초대가 만료되거나 취소됐어요. 새 초대를 보내 주세요.</p>'
+                : '') +
+              b(
+                'connect',
+                edit.approval === 'expired' ? '다시 연결하기' : '내 에이전트 연결 ' + arrow,
+                'secondary mb',
+              )
+        : ''
+    }
     <input id="name"  placeholder="오늘 쓸 별명" aria-label="별명" maxlength="12" value="${esc(edit.name)}" autocomplete="off">
     ${site && !state.demo ? b('alias', '로그인해서 표시 이름 쓰기', 'text identity-option') : ''}
     <div class="bar section"><span>관심사 &nbsp;<small id="tagcount">2~4개</small></span>${site ? '' : b('byoa', '쓰던 AI로 채우기 ' + arrow)}</div>
@@ -373,11 +403,14 @@ function interest() {
     ${state.menu.length ? '' : appleChoice()}
     ${autoControl()}
     ${edit.claim && edit.canMatch ? `<label class="mandate"><input type="checkbox" id="direct" ${edit.direct ? 'checked' : ''}><span><strong>매칭도 연결한 비서에게 맡기기</strong><small>익명 관심사와 제안을 받아 직접 상대를 골라요. 메뉴가 있으면 투표도 맡겨요. 꺼두면 이 기기에서 매칭해요.</small></span></label>` : ''}
-    <div class="stack">${b('meal', state.menu.length ? '다음' : '내 비서에게 맡기기', 'dark')}</div>
+    <div class="stack">${b('meal', state.menu.length ? '다음' : edit.claim ? '승인하고 참가하기' : '내 비서에게 맡기기', 'dark')}${edit.claim || edit.approval === 'waiting' ? b('unclaim', edit.claim ? '승인 요청 거절' : '초대 취소', 'text small') : ''}</div>
     ${state.menu.length ? '' : `<p class="foot">${state.demo ? '미리 보기예요. 이 탭에서만 계산해요.' : site ? '별명은 방에, 관심사는 다른 비서에게 보여요. 진행자 기기에서 최대 6시간 처리해요.' : '이 밋업의 자리와 대화 주제만 맡겨요. 별명은 방에, 관심사는 다른 비서에게 보여요. 방은 6시간 후 사라져요.'}</p>`}`,
     '',
     'interest',
-    b(identity.token ? 'backroom' : 'home', '취소'),
+    b(
+      identity.token ? 'backroom' : site && !state.demo && stash(state.code, 'host').token ? 'host' : 'home',
+      '돌아가기',
+    ),
   )
   if ($('#direct')) $('#direct').onchange = (e) => (edit.direct = e.target.checked)
   if ($('#consent')) $('#consent').onchange = (e) => (edit.auto = e.target.checked)
@@ -425,7 +458,7 @@ function meal() {
     ${b('skip', edit.skip ? '다시 식사에 참여' : '식사만 빠질게요')}
     <p class="small mt">재료와 알레르기는 현장에서 따로 확인해 주세요.</p>
     ${appleChoice()}
-    <div class="stack">${b('register', identity.token ? '바뀐 조건으로 맡기기' : '내 비서에게 맡기기', 'dark')}</div>
+    <div class="stack">${b('register', edit.claim ? '승인하고 참가하기' : identity.token ? '바뀐 조건으로 맡기기' : '내 비서에게 맡기기', 'dark')}</div>
     <p class="foot">${state.demo ? '미리 보기예요. 입력은 이 탭 안에서만 사용해요.' : site ? '별명은 방에, 관심사는 다른 비서에게 보여요. 진행자 기기에서 자리와 메뉴를 정하고 제외 항목과 투표를 최대 6시간 처리해요.' : '이번 밋업의 자리·주제·메뉴 결정만 맡겨요. 별명은 방에, 관심사는 다른 비서에게 공유돼요. 서버는 제외 번호와 투표를 처리하고 6시간 뒤 방을 지워요. 진행자에게 개인별 식사 응답은 보이지 않아요.'}</p>`,
     '',
     'meal',
@@ -456,6 +489,7 @@ async function register() {
     },
     identity.token,
   )
+  connector.clear(r.code)
   pref = { style, likes, apple }
   store(r, 'me', { token: r.token || identity.token, pref, id: r.me.id })
   enter(r, 'me')
@@ -599,6 +633,8 @@ function draw() {
   const key = JSON.stringify([
     r.phase,
     r.startsAt,
+    r.approvals,
+    r.expiredApprovals,
     r.paused,
     r.menu,
     r.people.map((p) => [p.id, p.name, p.ready, p.external]),
@@ -628,6 +664,7 @@ setInterval(() => {
 }, 300)
 function lobby() {
   const r = state
+  const own = connector.saved(r.code)
   const url = qr?.url || ''
   const local = /\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)
   page(
@@ -643,6 +680,8 @@ function lobby() {
     </div>
     <div><div class="bar"><div><span class="count">${r.count}</span> <small>/ 30명</small></div>${b('start', '바로 시작', 'dark sm', r.count < 3 ? 'disabled' : '')}</div>
     <div class="progress"><b style="width:${(r.count * 100) / 30}%"></b></div>
+    ${site && (r.approvals || r.expiredApprovals || own) ? `<div class="signal-box host-approvals" role="status"><strong>${r.approvals ? '승인 대기 ' + r.approvals + '명' : own ? '내 비서 응답 대기' : '승인 요청 만료'}</strong><small>${r.approvals ? '참가자가 자신의 화면에서 승인하면 인원에 반영돼요.' : own ? '비서가 제출하면 참가 화면에서 승인할 수 있어요.' : '10분이 지나 승인할 수 없어요. 새 초대를 보내 주세요.'}</small>${own ? b('guest', '내 요청 확인', 'text small') : !stash(r.code, 'me').token ? b('my-agent', '내 비서 연결', 'text small') : ''}</div>` : ''}
+
     <div class="bar"><small>${r.paused ? '자동 시작을 멈췄어요.' : statusText(r)}</small>${b('schedule', r.paused ? '자동 시작 켜기' : '잠시 멈추기', 'text small')}</div>
     ${r.count ? '<p class="small">참가자는 화면을 켜 두세요. 별명을 눌러 내보낼 수 있어요.</p>' : ''}
     ${names(r.people, true)}
@@ -938,7 +977,19 @@ async function handle(target) {
       return connector.copyInstructions()
     case 'copy-room-instructions':
       return qr && connector.copyInstructions(qr.url)
+    case 'review-agent':
+      $('#consent')?.scrollIntoView({ block: 'center' })
+      $('#consent')?.focus({ preventScroll: true })
+      return
+    case 'resume-approval':
+      return join(n)
+    case 'my-agent':
+      await join(r.code)
+      if (screen === 'interest' && !edit.claim) return connector.invite(r.code)
+      return
     case 'unclaim':
+      await connector.cancel(r.code)
+      delete edit.approval
       delete edit.claim
       edit.direct = false
       edit.auto = false

@@ -107,6 +107,12 @@ function view(r, p, host = false) {
       external: !!u.agent || !!u.delegate,
     })),
   }
+  if (host && r.phase === 'open') {
+    const now = Date.now()
+    const tickets = (r.tickets || []).filter((t) => t.card)
+    out.approvals = tickets.filter((t) => t.until > now).length
+    out.expiredApprovals = tickets.length - out.approvals
+  }
   if (p) {
     out.me = {
       id: p.id,
@@ -233,6 +239,11 @@ function ticketFor(r, key, field) {
   need(t && key && r.phase === 'open', badLink, 403)
   return t
 }
+function cancelTicket(r, key) {
+  const t = ticketFor(r, key, 'claim')
+  r.tickets = r.tickets.filter((x) => x !== t)
+  return { cancelled: true }
+}
 function profileClaim(r, key) {
   const t = ticketFor(r, key, 'claim')
   return { card: t.card || null, until: t.until }
@@ -303,6 +314,7 @@ function agentExchange(r, key, action, body = {}) {
 export {
   issueTicket,
   profileClaim,
+  cancelTicket,
   takeOffer,
   forumAction,
   agentExchange,
