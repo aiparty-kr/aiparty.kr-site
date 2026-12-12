@@ -318,12 +318,30 @@ async function run() {
   const pin = url ? hash3.get("h") : saved.pin;
   if (!/^\d{6}$/.test(code) || !pin || !/^[\w-]{22}$/.test(pin))
     throw Error("An invitation with the host fingerprint is required.");
-  const peer = await guestRelay(code, pin);
+  const ongoing = ["run", "auto"].includes(cmd);
+  const connect = async () => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await guestRelay(code, pin);
+      } catch (e) {
+        if (!ongoing || attempt >= 2) throw e;
+        await sleep(750 * 2 ** attempt + Math.random() * 400);
+      }
+    }
+  };
+  let peer = await connect();
   let seq = 0;
   const send = async (route, body, token = saved.key) => {
-    const value = await peer.request({ route, token, body, seq: ++seq });
+    const value = await peer.request({ route, token, body, seq: ++seq }).catch(() => {
+      throw Object.assign(Error("Connection interrupted. Check the room and resume from inbox."), {
+        transport: true
+      });
+    });
     if (value.error)
-      throw Error("Room rejected the request (" + Number(value.status) + "). Check permission or expiry.");
+      throw Object.assign(
+        Error("Room rejected the request (" + Number(value.status) + "). Check permission or expiry."),
+        { status: Number(value.status), route }
+      );
     return value;
   };
   try {
@@ -373,31 +391,49 @@ async function run() {
     }
     const timeLimit = cmd === "inbox" ? Math.min(120, Math.max(0, Number(process.argv[3]) || 0)) * 1e3 : 0;
     const deadline = Date.now() + timeLimit;
-    const ongoing = ["run", "auto"].includes(cmd);
+    let failures = 0;
+    let pending;
     while (Date.now() < saved.expires) {
-      const job = await send("agent/inbox");
-      if (cmd === "inbox") {
-        if (!["waiting", "confirm"].includes(job.status) || Date.now() >= deadline) return emit(job);
-      } else if (job.status === "match") {
-        const box = job.box;
-        if (!ongoing && payload.round !== box.round) throw Error("Stale round");
-        if (!ongoing && payload.phase !== box.phase) throw Error("Stale phase");
-        const advice = ongoing ? {} : payload;
-        const d = decide(box, { style: job.style, likes: advice.votes || [] }, advice);
-        await send("agent/send", { ...d, round: box.round, phase: box.phase });
-        emit({ matched: box.phase });
-        if (!ongoing) return;
-      } else if (!ongoing) throw Error("No pending matching task");
-      else if (job.status === "question") {
-        if (!validLine(job.question, 120)) throw Error("Invalid question");
-        const ans = await localAI(model, {
-          task: 'Suggest one concrete idea in Korean in under 140 characters for the public question. Return {"text":"..."} only.',
-          topics: job.tags.filter((t) => topics.includes(t)).slice(0, 4),
-          question: job.question
-        });
-        if (!validLine(ans.text, 140) || /https?:|@|\d{3}[- ]?\d{3,4}[- ]?\d{4}/.test(ans.text))
-          throw Error("No safe public reply returned");
-        emit(await send("agent/reply", { qid: job.qid, text: ans.text }));
+      try {
+        const job = await send("agent/inbox");
+        if (job.status !== "question" || job.qid !== pending?.qid) pending = null;
+        if (cmd === "inbox") {
+          if (!["waiting", "confirm"].includes(job.status) || Date.now() >= deadline) return emit(job);
+        } else if (job.status === "match") {
+          const box = job.box;
+          if (!ongoing && payload.round !== box.round) throw Error("Stale round");
+          if (!ongoing && payload.phase !== box.phase) throw Error("Stale phase");
+          const advice = ongoing ? {} : payload;
+          const d = decide(box, { style: job.style, likes: advice.votes || [] }, advice);
+          await send("agent/send", { ...d, round: box.round, phase: box.phase });
+          emit({ matched: box.phase });
+          if (!ongoing) return;
+        } else if (!ongoing) throw Error("No pending matching task");
+        else if (job.status === "question") {
+          if (!validLine(job.question, 120)) throw Error("Invalid question");
+          const ans = pending || await localAI(model, {
+            task: 'Suggest one concrete idea in Korean in under 140 characters for the public question. Return {"text":"..."} only.',
+            topics: job.tags.filter((t) => topics.includes(t)).slice(0, 4),
+            question: job.question
+          });
+          if (!validLine(ans.text, 140) || /https?:|@|\d{3}[- ]?\d{3,4}[- ]?\d{4}/.test(ans.text))
+            throw Error("No safe public reply returned");
+          pending = { qid: job.qid, text: ans.text };
+          emit(await send("agent/reply", pending));
+          pending = null;
+        }
+        failures = 0;
+      } catch (e) {
+        if (!ongoing) throw e;
+        if (e.transport && ++failures <= 3 && Date.now() < saved.expires) {
+          peer.close();
+          await sleep(500 * 2 ** (failures - 1) + Math.random() * 450);
+          peer = await connect();
+          emit({ status: "reconnected" });
+          continue;
+        }
+        if (![403, 409].includes(e.status) || !["agent/reply", "agent/send"].includes(e.route)) throw e;
+        pending = null;
       }
       await sleep(2500 + Math.random() * 1500);
     }
