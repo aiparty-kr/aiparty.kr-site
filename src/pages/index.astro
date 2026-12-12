@@ -288,6 +288,47 @@ const organizerTotal = organizers.length;
 							<p class="field-error hidden mt-1 text-[12px] text-red-500"></p>
 						</div>
 
+						<!-- 산업 + 같이 할 일 (선택): 지역별·산업별 실무 인력을 세기 위한 항목 -->
+						<div>
+							<label for="industry" class="block text-[14px] font-medium text-stone-700 dark:text-stone-300 tracking-[-0.14px] mb-1">
+								일하는 분야 <span class="text-[11px] text-stone-400 dark:text-stone-500 font-normal">(선택)</span>
+							</label>
+							<p class="text-[11px] text-stone-400 dark:text-stone-500 tracking-[-0.14px] mb-1.5">학생이라면 관심 있는 분야를 골라 주세요.</p>
+							<select id="industry" name="industry"
+								class="w-full h-10 px-3 text-[15px] text-stone-900 dark:text-stone-100 bg-white dark:bg-white/[0.05] border border-stone-200 dark:border-white/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-stone-300 dark:focus:ring-stone-600 tracking-[-0.14px]">
+								<option value="">선택 안 함</option>
+								<option value="ai_software">AI·소프트웨어</option>
+								<option value="deeptech_manufacturing">딥테크·제조</option>
+								<option value="bio_health">바이오·헬스케어</option>
+								<option value="fintech">핀테크·금융</option>
+								<option value="commerce_content">커머스·콘텐츠·크리에이터</option>
+								<option value="education">교육</option>
+								<option value="mobility_space">모빌리티·공간</option>
+								<option value="other">기타</option>
+							</select>
+						</div>
+
+						<fieldset id="practical-roles-group">
+							<legend class="block text-[14px] font-medium text-stone-700 dark:text-stone-300 tracking-[-0.14px] mb-1">
+								같이 하고 싶은 일 <span class="text-[11px] text-stone-400 dark:text-stone-500 font-normal">(선택, 여러 개 가능)</span>
+							</legend>
+							<p class="text-[11px] text-stone-400 dark:text-stone-500 tracking-[-0.14px] mb-2">내가 사는 지역의 시·도당을 함께 세울 분을 찾고 있습니다. 고르지 않아도 발기인 등록에는 영향이 없습니다.</p>
+							<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+{[
+								['local_meetup', '우리 지역 모임 꾸리기'],
+								['recruit', '같이 할 사람 데려오기'],
+								['events', '행사 운영'],
+								['content_design', '콘텐츠·디자인'],
+								['dev', '개발'],
+							].map(([value, label]) => (
+								<label class="flex items-center gap-2 cursor-pointer">
+									<input type="checkbox" name="practical_roles" value={value} class="size-4 rounded border-stone-300 dark:border-white/20 accent-[#222222] dark:accent-stone-300 shrink-0" />
+									<span class="text-[14px] text-stone-700 dark:text-stone-300 tracking-[-0.14px]">{label}</span>
+								</label>
+							))}
+							</div>
+						</fieldset>
+
 						<!-- 서명 -->
 						<div>
 							<label class="block text-[14px] font-medium text-stone-700 dark:text-stone-300 tracking-[-0.14px] mb-1.5">
@@ -343,7 +384,7 @@ const organizerTotal = organizers.length;
 								<ul class="list-disc pl-4 space-y-0.5">
 									<li>수집하는 곳: 에이아이당(가칭) 창당 준비팀</li>
 									<li>목적: 중앙당 창당준비위원회 결성신고에 필요한 발기인 명단·동의서 작성, 발기인 자격 확인, 발기인 연락</li>
-									<li>항목: 성명, 주소, 생년월일, 성별, 직업, 휴대폰 번호, 서명, 동의 날짜 (자택 전화번호는 선택)</li>
+									<li>항목: 성명, 주소, 생년월일, 성별, 직업, 휴대폰 번호, 서명, 동의 날짜 (자택 전화번호, 일하는 분야, 같이 하고 싶은 일은 선택)</li>
 									<li>보유기간: 중앙당 등록 절차가 끝나거나 창당준비위원회가 소멸하면 지체 없이 파기합니다. 선거관리위원회에 제출한 서류는 제출처의 기준에 따릅니다.</li>
 									<li>동의를 거부할 수 있습니다. 다만 거부하면 발기인으로 등록할 수 없습니다.</li>
 								</ul>
@@ -374,7 +415,7 @@ const organizerTotal = organizers.length;
 								<input type="checkbox" id="contact_consent" name="contact_consent" aria-describedby="consent-error" class="mt-0.5 size-4 rounded border-stone-300 dark:border-white/20 accent-[#222222] dark:accent-stone-300 shrink-0" />
 								<label for="contact_consent" class="text-[13px] text-stone-600 dark:text-stone-400 leading-5 tracking-[-0.14px]">
 									<span class="text-[11px] text-stone-400 dark:text-stone-500">(선택)</span>
-									창당준비위원회가 결성된 뒤 입당 안내를 휴대폰 번호로 받는 것에 동의합니다. 발기인 동의는 입당이 아니며, 당원이 되려면 결성 후 입당원서를 따로 제출해야 합니다.
+									창당 진행 소식과 안내(창당준비위원회 결성 뒤 입당 안내 포함)를 휴대폰 문자와 이메일로 받는 것에 동의합니다. 언제든 그만 받겠다고 알려 주시면 바로 멈춥니다. 발기인 동의는 입당이 아니며, 당원이 되려면 결성 후 입당원서를 따로 제출해야 합니다.
 								</label>
 							</div>
 							<p class="field-error hidden mt-1 text-[12px] text-red-500" id="consent-error" role="alert"></p>
@@ -941,6 +982,8 @@ const organizerTotal = organizers.length;
 						sensitive_agreed: true,
 						public_consent: form.querySelector('#public_consent').checked,
 						contact_consent: form.querySelector('#contact_consent').checked,
+						industry: fd.get('industry') || null,
+						practical_roles: fd.getAll('practical_roles'),
 					};
 					const result = await submitFoundingSignup({ referrerUsername: fd.get('referrer') || '', founder });
 					clearSignature();

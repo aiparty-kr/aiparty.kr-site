@@ -7,6 +7,8 @@
 \ir ../db/2026-10-09_founding_signup.sql
 \ir ../db/2026-11-27_founding_consent_split.sql
 \ir ../db/2026-11-27_founding_consent_split.sql
+\ir ../db/2026-12-02_founder_practical_fields.sql
+\ir ../db/2026-12-02_founder_practical_fields.sql
 begin;
 create function pg_temp.assert(ok boolean,label text) returns void language plpgsql as $$ begin
  if ok is distinct from true then raise exception 'ASSERTION FAILED: %',label; end if;
@@ -45,6 +47,10 @@ select pg_temp.expect_error('select public.community_prepare_founding_signup(''a
 select pg_temp.expect_error('select public.community_prepare_founding_signup(''a@example.invalid'',''noelig'',''Bad'',pg_temp.founder() || ''{"eligibility_confirmed":false}''::jsonb)','22023','eligibility confirmation required');
 select pg_temp.expect_error('select public.community_prepare_founding_signup(''a@example.invalid'',''nosens'',''Bad'',pg_temp.founder() - ''sensitive_agreed'')','22023','sensitive-data consent required separately');
 select pg_temp.expect_error('select public.community_prepare_founding_signup(''a@example.invalid'',''badcontact'',''Bad'',pg_temp.founder() || ''{"contact_consent":"yes"}''::jsonb)','22023','contact consent must be boolean');
+select pg_temp.expect_error('select public.community_prepare_founding_signup(''a@example.invalid'',''badind'',''Bad'',pg_temp.founder() || ''{"industry":"crypto"}''::jsonb)','22023','industry must be a known code');
+select pg_temp.expect_error('select public.community_prepare_founding_signup(''a@example.invalid'',''badrole'',''Bad'',pg_temp.founder() || ''{"practical_roles":["boss"]}''::jsonb)','22023','practical role must be a known code');
+select pg_temp.expect_error('select public.community_prepare_founding_signup(''a@example.invalid'',''badroles'',''Bad'',pg_temp.founder() || ''{"practical_roles":"dev"}''::jsonb)','22023','practical roles must be an array');
+select pg_temp.assert((select v ->> 'industry' = 'fintech' and v -> 'practical_roles' = '["dev","recruit"]'::jsonb from (select private.community_validate_founder(pg_temp.founder() || '{"industry":"fintech","practical_roles":["recruit","recruit","dev"]}'::jsonb) v) x),'industry and de-duplicated roles pass validation');
 select pg_temp.expect_error('select public.community_prepare_founding_signup(''a@example.invalid'',''young'',''Young'',pg_temp.founder() || jsonb_build_object(''birth_date'',current_date))','22023','age18 enforced');
 select pg_temp.expect_error('select public.community_prepare_founding_signup(''a@example.invalid'',''baddate'',''Bad'',pg_temp.founder() || ''{"birth_date":"2000-02-31"}''::jsonb)','22023','real birth date enforced');
 select pg_temp.expect_error('select public.community_prepare_founding_signup(''a@example.invalid'',''badsign'',''Bad'',pg_temp.founder() || ''{"signature_data":"data:image/png;base64,aGVsbG8="}''::jsonb)','22023','PNG signature checked');
@@ -74,7 +80,7 @@ select pg_temp.assert((select count(*) = 1 from public.founding_members),'email 
 insert into auth.users values('00000000-0000-0000-0000-000000000001','alice@example.invalid',now(),jsonb_build_object('community_signup',true,'founding_signup_token',:'alice_token','privacy_version','2026-10-09'));
 select pg_temp.assert((select username = 'alice' from public.community_profiles where user_id = '00000000-0000-0000-0000-000000000001'),'draft creates profile');
 select pg_temp.assert((select name = '홍길동' and privacy_agreed = true from public.founding_members where submitted_by = '00000000-0000-0000-0000-000000000001'),'Auth trigger uses new account owner rather than null request UID');
-select pg_temp.assert((select founder_agreed and eligibility_confirmed and sensitive_agreed and contact_consent = false and consent_version = '2026-11-27' from public.founding_members where submitted_by = '00000000-0000-0000-0000-000000000001'),'split consents recorded with version');
+select pg_temp.assert((select founder_agreed and eligibility_confirmed and sensitive_agreed and contact_consent = false and consent_version = '2026-12-02' and industry is null and practical_roles = '{}' from public.founding_members where submitted_by = '00000000-0000-0000-0000-000000000001'),'split consents recorded with version');
 select pg_temp.assert((select not raw_user_meta_data ?| array['name','address','birth_date','phone_mobile','signature_data','password','founder'] from auth.users where id = '00000000-0000-0000-0000-000000000001'),'no founder PII/signature/password in Auth metadata');
 select pg_temp.assert((select completed_at is not null and email is null and username is null and display_name is null and founder is null and visitor_id is null and referrer_username is null from private.community_founding_signup_drafts where token = :'alice_token'::uuid),'consumed draft immediately scrubbed');
 select pg_temp.expect_error(format('insert into auth.users values(%L,%L,now(),%L::jsonb)','00000000-0000-0000-0000-000000000092','alice@example.invalid',jsonb_build_object('community_signup',true,'founding_signup_token',:'alice_token','privacy_version','2026-10-09')::text),'22023','token single use');
