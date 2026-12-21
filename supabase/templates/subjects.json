@@ -1,0 +1,15 @@
+{
+  "confirmation": "[내일] 이메일 주소 확인",
+  "invite": "[내일] 계정 초대",
+  "magic_link": "[내일] 로그인 링크",
+  "email_change": "[내일] 이메일 주소 변경 확인",
+  "recovery": "[내일] 비밀번호 재설정",
+  "reauthentication": "[내일] 본인 확인 코드",
+  "password_changed_notification": "[내일] 비밀번호 변경 알림",
+  "email_changed_notification": "[내일] 이메일 주소 변경 알림",
+  "phone_changed_notification": "[내일] 전화번호 변경 알림",
+  "identity_linked_notification": "[내일] 로그인 방법 추가 알림",
+  "identity_unlinked_notification": "[내일] 로그인 방법 해제 알림",
+  "mfa_factor_enrolled_notification": "[내일] 다중 인증 수단 추가 알림",
+  "mfa_factor_unenrolled_notification": "[내일] 다중 인증 수단 해제 알림"
+}

@@ -81,7 +81,7 @@ Supabase Auth의 Site URL은 `https://naeil.me`, Redirect URL은 `https://naeil.
 
 ## 인증 메일
 
-인증·비밀번호 재설정 메일 템플릿은 `supabase/templates/confirmation.html`, `supabase/templates/recovery.html`입니다. Supabase Authentication → Emails → Templates에서 각각 사용합니다. 제목은 ‘내일 이메일 주소 확인’, ‘내일 비밀번호 재설정’입니다. `{{ .ConfirmationURL }}`은 Supabase가 생성하는 일회용 링크이므로 하드코딩하거나 로그인 토큰을 직접 넣지 않습니다.
+Supabase Authentication → Emails → Templates에서 인증 6종과 보안 알림 7종을 관리합니다. 제목은 `supabase/templates/subjects.json`, 본문은 같은 폴더에서 각 키와 이름이 같은 HTML 파일을 사용합니다. 발신 표시 이름은 ‘내일’입니다. 저장소 배포와 운영 메일 설정은 별개입니다. 템플릿을 수정할 때는 발신 주소와 SMTP 연결, 각 알림의 사용 여부를 유지합니다. `{{ .ConfirmationURL }}`은 Supabase가 생성하는 인증 링크이고 `{{ .Token }}`은 재인증 코드입니다. 두 값은 직접 입력하지 않습니다.
 
 SMTP 비밀번호/API 키는 Supabase의 암호화된 SMTP 설정에만 저장하고 저장소·클라이언트·로그에 넣지 않습니다. 실제 발송은 검증된 발송 도메인과 SMTP 계정 연결 후 확인해야 합니다. 공급자 클릭 추적은 인증 링크가 변형되지 않도록 사용하지 않습니다.
 
