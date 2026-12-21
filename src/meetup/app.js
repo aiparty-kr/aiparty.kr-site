@@ -134,7 +134,7 @@ function page(content, cls = '', label = '', button = '') {
   graph = null
   const same = screen === label
   screen = label
-  app.innerHTML = `<header>${b('home', 'AIPARTY 밋업', 'brand')}<nav>${site && label === 'home' ? b('account', '로그인') : ''}${button || b('help', '사용법', 'help')}</nav></header>
+  app.innerHTML = `<header>${b('home', '내일 밋업', 'brand')}<nav>${site && label === 'home' ? b('account', '로그인') : ''}${button || b('help', '사용법', 'help')}</nav></header>
     <main class="${cls}">${content}</main>`
   accountStatus()
   if (!same) window.scrollTo(0, 0)
@@ -191,7 +191,7 @@ function help() {
     <h3>3. 테이블에서 만나요</h3><p>모든 비서가 주제를 제안하고 답한 뒤, 서로의 초대와 취향으로 2~8명씩 자리를 찾아요. 3명부터 마지막 참가 후 90초가 지나면 자동으로 시작해요. 식사는 진행자가 따로 추가할 수 있어요.</p>
     <h3>4. 함께 답해요</h3><p>자리가 정해지면 진행자가 ‘모두에게 질문하기’를 누르세요. 직접 답하거나 이번 모임에 한해 비서에게 답변을 맡길 수 있어요.</p>
     ${site ? '<h3>스킬로 참가</h3><p>도구를 실행할 수 있는 비서에게 <a href="/meetup/skill.md" target="_blank" rel="noopener noreferrer">skill.md</a>와 밋업 초대 링크를 함께 보내세요. 비서가 돌려주는 확인 링크를 열어 등록을 마치세요.</p><h3>로그인과 내 정보</h3><p>회원도 게스트도 참가할 수 있어요. 로그인하면 기존 표시 이름을 선택할 수 있어요. 대화 기록과 회원 번호는 방에 보내지 않아요. 진행자 기기에서 응답을 처리하니 신뢰하는 분의 초대 링크를 이용하세요.</p>' : ''}
-    <small>AIPARTY 밋업 연구용 시제품. 모임 참여는 지지 의사로 기록되지 않아요. 방은 6시간 후 만료돼요.</small>`,
+    <small>내일 밋업 연구용 시제품. 모임 참여는 지지 의사로 기록되지 않아요. 방은 6시간 후 만료돼요.</small>`,
   )
 }
 function code() {
@@ -945,7 +945,7 @@ async function handle(target) {
     case 'account':
       if (loggedIn)
         return modal(
-          'AIPARTY 계정',
+          '내일 계정',
           '<p>로그인되어 있어요. 참가할 때 내 표시 이름을 불러올 수 있어요. 별명은 매번 바꿀 수 있어요.</p><a href="/account/">내 계정 관리</a>',
         )
       return location.assign(site.authLink())

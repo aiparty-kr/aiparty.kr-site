@@ -1,4 +1,4 @@
-# AIP · AI Party
+# 내일
 
 연구자와 창업가가 제대로 대우받는 나라를 위한 창당 사이트입니다.
 
@@ -81,7 +81,7 @@ Supabase Auth의 Site URL은 `https://naeil.me`, Redirect URL은 `https://naeil.
 
 ## 인증 메일
 
-인증·비밀번호 재설정 메일 템플릿은 `supabase/templates/confirmation.html`, `supabase/templates/recovery.html`입니다. Supabase Authentication → Emails → Templates에서 각각 사용합니다. 제목은 ‘AIP 이메일 주소 확인’, ‘AIP 비밀번호 재설정’입니다. `{{ .ConfirmationURL }}`은 Supabase가 생성하는 일회용 링크이므로 하드코딩하거나 로그인 토큰을 직접 넣지 않습니다.
+인증·비밀번호 재설정 메일 템플릿은 `supabase/templates/confirmation.html`, `supabase/templates/recovery.html`입니다. Supabase Authentication → Emails → Templates에서 각각 사용합니다. 제목은 ‘내일 이메일 주소 확인’, ‘내일 비밀번호 재설정’입니다. `{{ .ConfirmationURL }}`은 Supabase가 생성하는 일회용 링크이므로 하드코딩하거나 로그인 토큰을 직접 넣지 않습니다.
 
 SMTP 비밀번호/API 키는 Supabase의 암호화된 SMTP 설정에만 저장하고 저장소·클라이언트·로그에 넣지 않습니다. 실제 발송은 검증된 발송 도메인과 SMTP 계정 연결 후 확인해야 합니다. 공급자 클릭 추적은 인증 링크가 변형되지 않도록 사용하지 않습니다.
 

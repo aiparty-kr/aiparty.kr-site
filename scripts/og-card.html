@@ -1,79 +1,17 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
-<head>
-<meta charset="utf-8" />
+<meta charset="utf-8">
+<title>내일</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1200px; height: 630px; }
-  body {
-    font-family: "Pretendard", sans-serif;
-    background: #111110;
-    color: #fafaf9;
-    width: 1200px;
-    height: 630px;
-    padding: 80px 84px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    -webkit-font-smoothing: antialiased;
-  }
-  .top {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  .top svg { display: block; }
-  .brand {
-    font-size: 24px;
-    font-weight: 600;
-    letter-spacing: -0.5px;
-    color: #fafaf9;
-  }
-  .headline {
-    font-size: 80px;
-    font-weight: 800;
-    line-height: 1.12;
-    letter-spacing: -3px;
-  }
-  .headline .dim { color: #57534e; }
-  .bottom {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-  .sub {
-    font-size: 23px;
-    font-weight: 500;
-    line-height: 1.5;
-    letter-spacing: -0.6px;
-    color: #a8a29e;
-  }
-  .url {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-    color: #a8a29e;
-  }
+  * { margin: 0; box-sizing: border-box; }
+  body { background: #141414; color: white; font-family: Pretendard, sans-serif;
+    width: 1200px; height: 630px; padding: 40px 82px 72px;
+    display: flex; flex-direction: column; justify-content: space-between; }
+  img { margin-left: -30px; }
+  h1 { font-size: 108px; letter-spacing: -.055em; font-weight: 800; }
+  footer { font-size: 32px; font-weight: 500; }
 </style>
-</head>
-<body>
-  <div class="top">
-    <svg width="44" height="44" viewBox="0 0 64 64">
-      <g fill="none" stroke="#fafaf9" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter">
-        <path d="M30 13 V31" />
-        <path d="M30 13 L42 19 L30 25" />
-        <path d="M20 34 H44" />
-        <path d="M24 53 L32 38 L40 53" />
-      </g>
-    </svg>
-    <span class="brand">AIP · AI Party</span>
-  </div>
-
-  <div class="headline">민주주의 2.0에<br/><span class="dim">대한 논고</span></div>
-
-  <div class="bottom">
-    <div class="sub">목소리 큰 소수도 한 몫,<br/>바쁜 다수도 한 몫.</div>
-    <div class="url">naeil.me</div>
-  </div>
-</body>
+<img src="../public/naeil.png" width="160" height="160" alt="내일">
+<h1>내일은 내 일이다.</h1>
+<footer>naeil.me</footer>
 </html>

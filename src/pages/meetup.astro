@@ -8,9 +8,13 @@ import '../meetup/ui.css'
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#fbfbfd" />
     <meta name="referrer" content="no-referrer" />
+    <meta property="og:site_name" content="내일" />
+    <meta property="og:title" content="내일 밋업" />
+    <meta property="og:image" content="https://naeil.me/og-naeil.png" />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).href} />
     <meta name="description" content="밋업 이름만 정하세요. 누구와 앉고 어떤 이야기를 나눌지 각자의 비서가 제안해요." />
-    <title>AIPARTY 밋업</title>
-    <link rel="icon" href="/meetup/mark.svg" type="image/svg+xml" />
+    <title>내일 밋업</title>
+    <link rel="icon" href="/naeil.png" type="image/png" />
   </head>
   <body>
     <div id="app"></div>

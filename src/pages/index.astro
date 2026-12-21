@@ -22,23 +22,23 @@ const organizers = publicFounders.map(person => ({
 const organizerTotal = organizers.length;
 ---
 
-<Layout title="AIP · 인류를 위한 (신)민주주의 OS" bodyClass="luma-shell luma-home antialiased overflow-x-hidden">
+<Layout title="내일 · 내일은 내 일이다." bodyClass="luma-shell luma-home antialiased overflow-x-hidden">
 	<Fragment slot="head">
 		<meta name="description" content="우리 중에 계엄을 원한 사람이 있었나. 우리는 합리적 다수의 에이전틱 정치를 제안한다." />
 		<link rel="canonical" href="https://naeil.me/" />
 		<link rel="dns-prefetch" href="https://t1.kakaocdn.net" />
 		<meta property="og:type" content="website" />
 		<meta property="og:url" content="https://naeil.me/" />
-		<meta property="og:title" content="AIP · 인류를 위한 (신)민주주의 OS" />
+		<meta property="og:title" content="내일 · 내일은 내 일이다." />
 		<meta property="og:description" content="우리 중에 계엄을 원한 사람이 있었나. 우리는 합리적 다수의 에이전틱 정치를 제안한다." />
-		<meta property="og:image" content="https://naeil.me/og-main-v4.png" />
+		<meta property="og:image" content="https://naeil.me/og-naeil.png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
-		<meta property="og:site_name" content="AIP · AI Party" />
+		<meta property="og:site_name" content="내일" />
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content="AIP · 인류를 위한 (신)민주주의 OS" />
+		<meta name="twitter:title" content="내일 · 내일은 내 일이다." />
 		<meta name="twitter:description" content="우리 중에 계엄을 원한 사람이 있었나. 우리는 합리적 다수의 에이전틱 정치를 제안한다." />
-		<meta name="twitter:image" content="https://naeil.me/og-main-v4.png" />
+		<meta name="twitter:image" content="https://naeil.me/og-naeil.png" />
 	</Fragment>
 
 	<a href="#treatise" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:bg-stone-900 dark:focus:bg-stone-100 focus:text-white dark:focus:text-stone-900 focus:px-4 focus:py-2 focus:rounded-full focus:text-sm">본문으로 건너뛰기</a>
@@ -46,7 +46,7 @@ const organizerTotal = organizers.length;
 	<!-- 상단 바 -->
 	<header class="c-header home-header">
 		<div class="c-nav-inner home-nav-inner">
-			<a href="/" class="c-brand"><img src="/favicon.svg" width="28" height="28" alt="AIP · AI Party" /></a>
+			<a href="/" class="c-brand"><img src="/naeil.png" width="52" height="52" alt="내일" /></a>
 			<nav aria-label="커뮤니티" class="c-nav home-nav">
 				<button id="toc-toggle" type="button" class="home-toc-toggle" aria-label="목차 열기" aria-expanded="false" aria-controls="toc-overlay">소개 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
 				<a href="/dashboard">발기인 현황</a>
@@ -63,13 +63,14 @@ const organizerTotal = organizers.length;
 	<main class="home-content">
 		<aside data-referral-invite hidden class="bg-stone-100 dark:bg-white/5 border-b border-stone-200 dark:border-white/10 px-6 py-5">
 			<div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-4">
-				<div><p class="text-[15px] font-medium">자기만의 길을 가는 사람이 성공하는 나라.</p><p class="text-[12px] text-stone-500 dark:text-stone-400 mt-1">목소리 큰 소수도 한몫, 바쁜 다수도 한몫.</p></div>
+				<div><p class="text-[15px] font-medium">내일은 내 일이다.</p><p class="text-[12px] text-stone-500 dark:text-stone-400 mt-1">합리적 다수의 에이전틱 정치를 함께 만들어요.</p></div>
 					<a href="#founding-members" class="c-button">발기인 되기</a>
 			</div>
 		</aside>
 
 		<section id="brief">
 			<div class="max-w-4xl mx-auto px-6">
+				<p class="mb-3 text-base text-stone-300">내일은 내 일이다.</p>
 				<h1 class="t-title">인류를 위한 (신)민주주의 제안</h1>
 				<div class="mt-6 flex flex-wrap gap-3">
 					<a href="#founding-members" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-900 bg-white rounded-full hover:bg-stone-200 transition-colors tracking-[-0.14px]">발기인 되기</a>
@@ -120,7 +121,7 @@ const organizerTotal = organizers.length;
 					발기인 동의서
 				</h2>
 				<p class="text-[15px] text-stone-500 dark:text-stone-400 leading-6 tracking-[-0.16px] max-w-xl">
-					에이아이당(가칭) 창당준비위원회 발기인이 되는 데 동의하는 서류입니다.
+					내일(가칭) 창당준비위원회 발기인이 되는 데 동의하는 서류입니다.
 				</p>
 				<a href="/dashboard" class="inline-flex items-center min-h-10 mt-3 text-[13px] text-stone-700 dark:text-stone-300 underline underline-offset-4">전체 발기인 수와 지역별 참여 현황 보기 →</a>
 
@@ -328,7 +329,7 @@ const organizerTotal = organizers.length;
 								<input type="checkbox" id="founder_agreed" name="founder_agreed" required aria-describedby="consent-error" class="mt-0.5 size-4 rounded border-stone-300 dark:border-white/20 accent-[#222222] dark:accent-stone-300 shrink-0" />
 								<label for="founder_agreed" class="text-[13px] text-stone-600 dark:text-stone-400 leading-5 tracking-[-0.14px]">
 									<span class="text-red-500" aria-hidden="true">*</span> <span class="text-[11px] text-stone-500 dark:text-stone-400">(필수)</span>
-									본인은 에이아이당(가칭) 중앙당 창당준비위원회의 발기인이 되는 것에 동의합니다.
+									본인은 내일(가칭) 중앙당 창당준비위원회의 발기인이 되는 것에 동의합니다.
 								</label>
 							</div>
 							<div class="flex items-start gap-3">
@@ -341,7 +342,7 @@ const organizerTotal = organizers.length;
 							<div class="rounded-xl border border-stone-200 dark:border-white/10 p-4 text-[12px] leading-5 text-stone-600 dark:text-stone-400 tracking-[-0.14px]">
 								<p class="font-medium text-stone-700 dark:text-stone-300 mb-1">개인정보 수집·이용 안내</p>
 								<ul class="list-disc pl-4 space-y-0.5">
-									<li>수집하는 곳: 에이아이당(가칭) 창당 준비팀</li>
+									<li>수집하는 곳: 내일(가칭) 창당 준비팀</li>
 									<li>목적: 중앙당 창당준비위원회 결성신고에 필요한 발기인 명단·동의서 작성, 발기인 자격 확인, 발기인 연락</li>
 									<li>항목: 성명, 주소, 생년월일, 성별, 직업, 휴대폰 번호, 서명, 동의 날짜 (자택 전화번호는 선택)</li>
 									<li>보유기간: 중앙당 등록 절차가 끝나거나 창당준비위원회가 소멸하면 지체 없이 파기합니다. 선거관리위원회에 제출한 서류는 제출처의 기준에 따릅니다.</li>
@@ -367,7 +368,7 @@ const organizerTotal = organizers.length;
 								<input type="checkbox" id="public_consent" name="public_consent" aria-describedby="consent-error" class="mt-0.5 size-4 rounded border-stone-300 dark:border-white/20 accent-[#222222] dark:accent-stone-300 shrink-0" />
 								<label for="public_consent" class="text-[13px] text-stone-600 dark:text-stone-400 leading-5 tracking-[-0.14px]">
 									<span class="text-[11px] text-stone-400 dark:text-stone-500">(선택)</span>
-									본인이 에이아이당(가칭) 발기인으로 참여했다는 사실을 외부에 공개하는 것에 동의합니다. 동의하지 않아도 발기인 등록에는 영향이 없습니다.
+									본인이 내일(가칭) 발기인으로 참여했다는 사실을 외부에 공개하는 것에 동의합니다. 동의하지 않아도 발기인 등록에는 영향이 없습니다.
 								</label>
 							</div>
 							<div class="flex items-start gap-3">
@@ -411,7 +412,7 @@ const organizerTotal = organizers.length;
 		</section>
 
 		<footer class="mt-40 max-w-6xl w-full mx-auto px-6 pb-24 flex flex-col items-center">
-			<p class="text-xs text-stone-400 dark:text-stone-500">&copy; 2026 AIP · AI Party</p>
+			<p class="text-xs text-stone-400 dark:text-stone-500">&copy; 2026 내일</p>
 		</footer>
 		</main>
 

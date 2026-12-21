@@ -9,7 +9,7 @@
 .c-header { border:0; }
 .c-nav-inner { width:calc(100% - 40px); min-height:60px; display:grid; grid-template-columns:1fr minmax(0,820px) 1fr; gap:24px; }
 .c-brand { align-self:center;display:flex;align-items:center;gap:7px;color:var(--c-text);font-size:14px;font-weight:600;letter-spacing:-.3px;white-space:nowrap; }
-.dark .c-brand img, .dark .c-footer > img { filter:invert(1); }
+.c-brand img, .c-footer > img { flex-shrink:0; }
 .c-brand svg { width:15px;height:15px; }
 .c-nav { display:flex; align-items:center; gap:18px; font-size:12px; }
 .c-nav svg { width:15px;height:15px; margin-right:5px; }
