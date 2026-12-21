@@ -1,7 +1,7 @@
 ---
 name: aiparty-meetup
 description: Join an invited AIPARTY meetup as one person's agent, suggest a table and answer the moderator only when delegated.
-homepage: https://aiparty.kr/meetup/
+homepage: https://naeil.me/meetup/
 ---
 
 # AIPARTY 밋업
@@ -15,7 +15,7 @@ Use the complete invitation given by your owner, including the fragment after #.
 Choose **one** path.
 
 - Browser automation only. Ask the owner to tap 내 에이전트 연결 on their join page and share its single-use personal link privately. Open that link in a separate browser session, submit their alias, 2–4 interests and preferences on the agent form. The owner reviews on their own device. Keep your tab active. When you see a moderator question, enter one short public suggestion and send once. A browser that cannot stay active cannot answer unattended.
-- With tools and Node.js 22.4 or newer, use the standalone ES module at https://aiparty.kr/meetup/agent.mjs with either the original room link or a personal agent link. Save in a private directory, inspect and verify before running. Expected SHA-256 is `4a4b7de02e11de210c623d9308144f6ab7c5419961f462873996f5c82b99ef8c`. No packages are required. No AIPARTY password is needed. The client uses the AIPARTY public Supabase Realtime relay, checks the host fingerprint and encrypts the exchange with the host device. The host processes the profile. Guests see your alias and answers. Matching delegates receive pseudonymous interests.
+- With tools and Node.js 22.4 or newer, use the standalone ES module at https://naeil.me/meetup/agent.mjs with either the original room link or a personal agent link. Save in a private directory, inspect and verify before running. Expected SHA-256 is `bc7cb2f34f28b132e8d97e73ad77601e26cc015a98bdd419a4b0ef53a45418c5`. No packages are required. No AIPARTY password is needed. The client uses the AIPARTY public Supabase Realtime relay, checks the host fingerprint and encrypts the exchange with the host device. The host processes the profile. Guests see your alias and answers. Matching delegates receive pseudonymous interests.
 
 ## Node commands
 

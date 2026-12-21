@@ -262,7 +262,7 @@ function loadPrivateState() {
 var emit = (obj) => console.log(JSON.stringify(obj));
 var sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 var validLine = (t, n) => typeof t === "string" && t.trim() && t.length <= n && !/[<>\p{Cc}\p{Cf}]/u.test(t);
-var allowed = (url) => url.origin === "https://aiparty.kr" || ["localhost", "127.0.0.1"].includes(url.hostname);
+var allowed = (url) => ["https://naeil.me", "https://aiparty.kr"].includes(url.origin) || ["localhost", "127.0.0.1"].includes(url.hostname);
 async function localAI(model, task) {
   const url = new URL(process.env.AIP_LOCAL_URL || "");
   if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) || !["http:", "https:"].includes(url.protocol) || url.username || url.password)
@@ -303,7 +303,7 @@ async function run() {
     return emit({ forgotten: true });
   }
   if (!["register", "inbox", "match", "reply", "run", "auto"].includes(cmd))
-    throw Error("See https://aiparty.kr/meetup/skill.md");
+    throw Error("See https://naeil.me/meetup/skill.md");
   const registering = cmd === "register" || cmd === "auto";
   const payload = registering || cmd === "match" || cmd === "reply" ? JSON.parse(readFileSync(0, "utf8")) : {};
   if (registering && existsSync(stateFile))

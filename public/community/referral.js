@@ -53,7 +53,7 @@ export async function captureReferral() {
 }
 
 export function buildReferralUrl(profile, link = null) {
-  const url = new URL('https://aiparty.kr/');
+  const url = new URL('https://naeil.me/');
   url.searchParams.set('ref', profile.username);
   if (link) {
     url.searchParams.set('link', link.slug);

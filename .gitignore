@@ -26,3 +26,4 @@ pnpm-debug.log*
 
 # AI agent session files
 .omc/
+.cloudflare/
