@@ -17,8 +17,8 @@
 <meta property="og:image:alt" content="내일 12월 23일 집회 지도. 오후 5시 신촌, 8시 행진, 9시 30분 여의도">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/map/vendor/leaflet.css">
-<link rel="stylesheet" href="/map/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="/map/vendor/leaflet.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/map/vendor/maplibre-gl.css" media="print" onload="this.media='all'">
 <style>
   /* 색: 강조색 하나(--lime, 기본은 밝은 초록)와 그 위 글씨색(--on), 바탕은 흰색에 가까운 회색, 아이콘은 종류별 색 */
   :root {
@@ -289,6 +289,27 @@
   #map .leaflet-top.leaflet-right { top:0; }
   #map .routeLabel,#map .courseArrow { pointer-events:none; }
   #map .pointOnly span { display:none; }
+  .other,[data-travel] { min-height:44px; font-size:15px; color:var(--blue); font-weight:550; }
+  .listHead h2 { margin-right:auto; }
+  .listHead [data-travel] { margin-right:16px; }
+  .signal { display:block; margin-top:8px; color:#a43d15; font-size:15px; line-height:1.45; font-weight:550; }
+  .row .signal { font-size:13px; }
+  .kv { line-height:1.45; }
+  .kv span:last-child { font-weight:500; word-break:keep-all; overflow-wrap:anywhere; }
+  #travel { margin:auto; padding:26px 22px 16px; width:min(92vw,410px); max-height:85dvh; background:white; color:var(--ink); border:0; border-radius:18px; letter-spacing:-.035em; }
+  #travel::backdrop { background:#14151a55; }
+  #travelClose { font-size:24px; }
+  #travel h2 { font-size:24px; margin:0 0 16px; }
+  #extension { margin:0 0 20px; line-height:1.6; font-size:16px; word-break:keep-all; }
+  #travel a { color:var(--blue); }
+  #travel>a:not([hidden]) { display:flex; align-items:center; justify-content:space-between; padding:15px 0; border-top:1px solid var(--line); font-size:16px; text-decoration:none; }
+  #travel>a:not([hidden])::after { content:'↗'; }
+  @media(max-width:360px) { .links { gap:12px; } .listHead h2 { font-size:19px; } }
+  @media(max-height:620px) {
+    #detail { max-height:90dvh; padding-top:16px; }
+    .kv { padding:6px 0; }
+    .d-name { font-size:23px; }
+  }
 </style>
 </head>
 <body>
@@ -314,21 +335,25 @@
   <h1 id="question"></h1>
   <p id="guide"></p>
   <div class="quick"><button id="toilet">화장실</button><button id="cvs">편의점</button></div>
-  <div class="links"><button id="food">식당·카페</button><button id="coffee">선결제 커피</button><button id="browse">전체 목록</button></div>
+  <div class="links"><button id="food">식당·카페</button><button id="coffee">선결제 커피</button><button data-travel aria-haspopup="dialog">귀가 안내</button><button id="browse">전체 목록</button></div>
 </main>
 <section id="sheet">
-  <div class="listHead"><h2 id="listTitle"></h2><button id="back">지도 보기</button></div>
+  <div class="listHead"><h2 id="listTitle"></h2><button data-travel aria-haspopup="dialog">귀가 안내</button><button id="back">지도 보기</button></div>
   <div id="sheetBody"></div>
 </section>
 <div id="dismiss" hidden></div>
 <section id="detail" role="dialog" aria-modal="true" aria-labelledby="detailName" inert></section>
+<dialog id="travel" aria-labelledby="travelTitle">
+  <button id="travelClose" class="d-close" aria-label="닫기">×</button>
+  <h2 id="travelTitle"></h2>
+  <p id="extension">12월 23일(수) 밤, <span id="extensionArea"></span>을 지나는 일부 시내버스의 막차가 연장돼요. 해당 지점에서 차고지로 가는 방향만 해당해요. <a href="https://mediahub.seoul.go.kr/archives/2020321" target="_blank" rel="noopener noreferrer">서울시 공지</a></p>
+  <a id="station" target="_blank" rel="noopener noreferrer"></a>
+  <a id="nine" href="https://www.metro9.co.kr/prog/subwayTm/kor/sub01_02/list.do" target="_blank" rel="noopener noreferrer">9호선 열차시각표</a>
+  <a href="https://topis.seoul.go.kr/" target="_blank" rel="noopener noreferrer">버스 도착·우회 정보 · 서울 TOPIS</a>
+</dialog>
 <div id="toast"></div>
 
-<script src="/map/vendor/leaflet.js"></script>
-<script src="/map/vendor/maplibre-gl.js"></script>
-<script src="/map/vendor/leaflet-maplibre-gl.js"></script>
 <script>
-if (!window.L) { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;left:16px;right:16px;top:140px;padding:20px;border-radius:16px;background:#fff;font-size:16px;line-height:1.5;z-index:9999">지도를 불러오지 못했어요. 화면을 새로고침해 주세요.</div>'); throw new Error('leaflet missing'); }
 /* ===== 설정: 여기만 고치면 된다 ===== */
 const CONFIG = {
   storesCsv:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRi6gobjEcWVaNRX0jm_TMy5pM-diZCRzNowQ4qwsbD7xYqFf2jc359c2YD7U1Vi-XRoYh1LlHSMzlb/pub?gid=0&single=true&output=csv',   // 구글 시트 "매장" 탭(웹에 게시, CSV)
@@ -392,11 +417,7 @@ document.documentElement.dataset.theme = params.get('theme') || CONFIG.theme;
 const simT = params.get('t');            // 미리보기: ?t=16:40
 const DEMO = params.get('demo') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // 미리보기: 테스트 매장과 제보 버튼
 const simMe = params.get('me');          // 미리보기: ?me=37.5563,126.9370
-const DEMO_STORES = [
-  { '매장ID': 'T1', '구역': '신촌', '매장명': '[테스트] 예시 카페 A', '위도': '37.5581', '경도': '126.9372', '품목': '핫초코', '총수량': '50잔', '상태': '가능', '소진제보수': '0', '수령방법': '"내일" 이름으로 주문', '수령시작': '17:00', '수령종료': '19:00', '결제자': '내일', '확인시각': '17:20' },
-  { '매장ID': 'T2', '구역': '신촌', '매장명': '[테스트] 예시 카페 B', '위도': '37.5569', '경도': '126.9362', '품목': '아메리카노', '총수량': '30잔', '상태': '확인 필요', '소진제보수': '2', '수령방법': '학생증 제시', '수령시작': '17:00', '수령종료': '19:00', '결제자': '개인', '확인시각': '17:05' },
-  { '매장ID': 'T3', '구역': '신촌', '매장명': '[테스트] 예시 카페 C', '위도': '37.5588', '경도': '126.9361', '품목': '아메리카노', '총수량': '50잔', '상태': '소진', '소진제보수': '0', '수령방법': '', '수령시작': '17:00', '수령종료': '19:00', '결제자': '개인', '확인시각': '17:10' },
-];
+
 function nowInfo() {
   const k = new Date(Date.now() + 9 * 3600e3);
   let date = k.toISOString().slice(0, 10);
@@ -478,7 +499,7 @@ async function load(url, fallback, everySec, check) {
   const g = lastGood[url];
   if (g && everySec && Date.now() - g.at < everySec * 1000) return g.rows;
   try {
-    const r = await fetch(url + (url.includes('?') ? '&' : '?') + '_=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
+    const r = await fetch(url + (url.includes('?') ? '&' : '?') + '_=' + Math.floor(Date.now() / 60000), { cache: 'no-store', signal: AbortSignal.timeout(9000) });
     if (!r.ok) throw new Error(r.status);
     const text = await r.text();
     if (/^\s*</.test(text)) throw new Error('not csv');
@@ -554,35 +575,7 @@ function placeState(p) {
 }
 
 /* ===== 지도 ===== */
-const map = L.map('map', { zoomControl: false, attributionControl: false, minZoom: 11, zoomSnap: 0.25, maxZoom: 19 }).setView(ZONES['신촌'].center, 16);
-L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
-let baseLayer = null;
-function useRaster() {
-  if (baseLayer) { try { map.removeLayer(baseLayer); } catch (e) {} }
-  baseLayer = L.tileLayer('https://tiles.osm.kr/hot/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
-}
-(async function initBase() {
-  const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
-  if (params.get('raster') === '1' || !hasGL || !window.maplibregl || !L.maplibreGL) return useRaster();
-  try {
-    const style = await (await fetch('https://tiles.openfreemap.org/styles/positron')).json();
-    style.layers = style.layers.filter(l => l.type !== 'fill-extrusion');
-    for (const l of style.layers) {
-      // 도로번호가 없는 지물은 길이를 숫자로 비교하기 전에 제외한다.
-      if (['highway-shield-non-us','highway-shield-us-interstate','road_shield_us'].includes(l.id) && l.filter) {
-        l.filter = ['all', ['==', ['typeof', ['get', 'ref_length']], 'number'], l.filter];
-      }
-      const tf = l.layout && l.layout['text-field'];
-      if (tf && JSON.stringify(tf).includes('name')) l.layout['text-field'] = ['coalesce', ['get', 'name:ko'], ['get', 'name']];
-    }
-    baseLayer = L.maplibreGL({ style, attribution: '&copy; OpenStreetMap, OpenFreeMap' }).addTo(map);
-    const gl = baseLayer.getMaplibreMap();
-    let ok = false;
-    gl.once('load', () => { ok = true; });
-    setTimeout(() => { if (!ok) useRaster(); }, 6000);
-  } catch (e) { useRaster(); }
-})();
-const pinLayer = L.layerGroup().addTo(map);
+let map, pinLayer, courseLine, courseLabels, arrows, baseLayer;
 // 2026-12-22 · OSM / FOSSGIS OSRM foot · 추정 보행 경로, 공식 행진선 아님
 const coursePoints = [[37.55759,126.936865],[37.557333,126.936867],[37.557333,126.936822],[37.557291,126.936823],[37.557053,126.936822],[37.556942,126.936823],[37.556588,126.936827],[37.556421,126.936824],[37.556386,126.936821],[37.556274,126.936791],[37.556004,126.93679],[37.555973,126.936791],[37.555716,126.936788],[37.555634,126.936788],[37.555563,126.936586],[37.555556,126.936566],[37.555517,126.936449],[37.555498,126.936391],[37.555484,126.936341],[37.555488,126.936303],[37.555545,126.936137],[37.555479,126.9361],[37.555406,126.936059],[37.555393,126.936052],[37.555379,126.936044],[37.55536,126.936034],[37.55534,126.936023],[37.55531,126.936006],[37.555297,126.935999],[37.555267,126.935984],[37.555243,126.93597],[37.55518,126.936087],[37.555139,126.936137],[37.555119,126.936163],[37.555062,126.936211],[37.554991,126.936226],[37.554977,126.936225],[37.554933,126.936225],[37.554881,126.936221],[37.554845,126.936216],[37.554779,126.9361],[37.554717,126.935977],[37.554699,126.935946],[37.554657,126.935864],[37.554586,126.935756],[37.554182,126.935083],[37.554167,126.935057],[37.554153,126.93503],[37.5541,126.934938],[37.554065,126.93488],[37.553862,126.934524],[37.553842,126.93449],[37.553816,126.934441],[37.553767,126.934365],[37.553527,126.933996],[37.553498,126.933951],[37.553477,126.933918],[37.553362,126.933786],[37.553254,126.933669],[37.553145,126.933554],[37.55306,126.933437],[37.55303,126.93338],[37.553002,126.933324],[37.552902,126.93319],[37.552782,126.933067],[37.552602,126.932921],[37.552484,126.93291],[37.552333,126.932883],[37.551683,126.93259],[37.550394,126.932104],[37.550363,126.93223],[37.550132,126.932154],[37.549715,126.932024],[37.549262,126.931878],[37.548572,126.931666],[37.547857,126.931431],[37.547825,126.931599],[37.547472,126.931482],[37.547232,126.931402],[37.547228,126.931232],[37.547222,126.931066],[37.547165,126.931097],[37.547087,126.93108],[37.546639,126.930932],[37.546578,126.930872],[37.546431,126.930812],[37.546056,126.93063],[37.545822,126.930535],[37.54575,126.93049],[37.545685,126.930416],[37.545675,126.930374],[37.545678,126.9303],[37.545596,126.930281],[37.545525,126.930258],[37.545471,126.930225],[37.545415,126.93027],[37.545328,126.930256],[37.545315,126.930293],[37.545005,126.930093],[37.544518,126.929768],[37.543812,126.929303],[37.543055,126.928827],[37.543072,126.92877],[37.543091,126.928726],[37.542452,126.928382],[37.542114,126.928182],[37.538227,126.925655],[37.532549,126.92188],[37.532457,126.921827],[37.53238,126.921773],[37.532311,126.9217],[37.532255,126.921615],[37.532206,126.921515],[37.532178,126.921434],[37.53214,126.921452],[37.532108,126.921468],[37.532025,126.92141],[37.531939,126.921349],[37.531921,126.921215],[37.531896,126.921178],[37.531839,126.921151],[37.531403,126.920449],[37.530072,126.918293],[37.52937,126.917165],[37.529328,126.917101],[37.529235,126.916962]];
 const state = { zone: autoZone(), manual: false, layers: { coffee: true, toilet: true, cvs: true, food: false }, stores: [], toilets: [], places: [], me: null, watching: false, selected: null, expanded: {}, data: null, comments: [], clearInput: false };
@@ -595,7 +588,6 @@ function dist(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const fmtDist = m => (m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + 'm' : (m / 1000).toFixed(1) + 'km');
-const walkMin = m => '걸어서 약 ' + Math.max(1, Math.round(m / CONFIG.walkMPerMin)) + '분';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const routeLink = (name, lat, lon) => 'https://map.kakao.com/link/to/' + encodeURIComponent(name) + ',' + lat + ',' + lon;
 const $ = id => document.getElementById(id);
@@ -604,15 +596,12 @@ const $ = id => document.getElementById(id);
 const sheetBody = $('sheetBody'), detail = $('detail');
 let listing = false;
 const pathStyle = {interactive:false, lineCap:'round',lineJoin:'round', smoothFactor:0};
-L.polyline(coursePoints,{...pathStyle,color:'#fff',weight:9}).addTo(map);
-const courseLine = L.polyline(coursePoints,{...pathStyle,color:'#ed4620',weight:5,dashArray:'10 7'}).addTo(map);
-const courseLabels = L.layerGroup().addTo(map);
-const arrows = L.layerGroup().addTo(map);
 const courseButton = $('scope');
 let autoFit = true;
 function fitCourse() {
+  if (!map) return;
   autoFit = true;
-  map.invalidateSize({pan:false});
+  map?.invalidateSize({pan:false});
   const bounds = courseLine.getBounds();
   if (state.data?.useMe) bounds.extend(state.me);
   map.fitBounds(bounds,{paddingTopLeft:[20,30],paddingBottomRight:[20,38],animate:false});
@@ -623,6 +612,7 @@ function courseSymbol(layer,point,html,cls,offset) {
     icon:L.divIcon({className:cls,html,iconSize:[0,0],iconAnchor:[0,0]})}).addTo(layer);
 }
 function updateCourse() {
+  if (!map) return;
   const size = map.getSize();
   if (!size.x || !size.y) return;
   const wide = map.getZoom() < 15;
@@ -688,18 +678,8 @@ courseButton.onclick=()=>{
   if(map.getBounds().contains(courseLine.getBounds())) focusOn(state.data.base,17);
   else fitCourse();
 };
-map.on('moveend',updateCourse);
-map.on('dragstart',()=>{ autoFit=false; });
-map.getContainer().addEventListener('wheel',()=>{autoFit=false;},{passive:true});
-map.getContainer().addEventListener('pointerdown',()=>{autoFit=false;},{passive:true});
-// 한글 웹폰트가 로드되거나 화면이 회전하면 지도 컨테이너의 실측 높이로 다시 맞춘다.
-new ResizeObserver(()=>{
-  if (autoFit && !state.selected) fitCourse();
-  else { map.invalidateSize({pan:false}); updateCourse(); }
-}).observe(map.getContainer());
-if (matchMedia('(min-width:900px)').matches) L.control.zoom({position:'topright'}).addTo(map);
-
 function focusOn(latlng, zoom) {
+  if (!map) return;
   autoFit = false;
   map.setView(latlng, zoom, { animate:false });
   updateCourse();
@@ -709,7 +689,7 @@ function showList(type) {
   if (type) for (const name of showTypes()) state.layers[name] = name === type;
   else for (const name of showTypes()) state.layers[name] = true;
   document.body.classList.add('listing');
-  map.invalidateSize({pan:false});
+  map?.invalidateSize({pan:false});
   focusOn(state.data.base, listing ? state.data.z.zoom : 17);
   render();
   sheetBody.scrollTop = 0;
@@ -718,7 +698,7 @@ function showList(type) {
 function showHome() {
   listing = false;
   document.body.classList.remove('listing');
-  map.invalidateSize({pan:false});
+  map?.invalidateSize({pan:false});
   focusOn(state.data.base, listing ? state.data.z.zoom : 17);
   render();
   $('browse').focus({preventScroll:true});
@@ -798,8 +778,8 @@ const canWrite = () => commentsOn() && (DEMO || nowInfo().date === CONFIG.eventD
 function myComments() { try { return JSON.parse(store.get('mine') || '[]'); } catch (e) { return []; } }
 function commentsFor(key) {
   const now = Date.now(), win = CONFIG.commentWindowMin * 60000;
-  const srv = state.comments.filter(c => c.key === key && now - c.ms < win && now - c.ms > -600000);
-  const mine = myComments().filter(c => c.key === key && now - c.ms < win && !srv.some(s => s.text === c.text && Math.abs(s.ms - c.ms) < 15 * 60000)).map(c => ({ ...c, mine: true }));
+  const srv = state.comments.filter(c => c.key === key && now - c.ms < win && c.ms <= now);
+  const mine = myComments().filter(c => c.key === key && c.ms <= now && now - c.ms < win && !srv.some(s => s.text === c.text && Math.abs(s.ms - c.ms) < 15 * 60000)).map(c => ({ ...c, mine: true }));
   return srv.concat(mine).sort((a, b) => b.ms - a.ms);
 }
 const fmtAgo = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : Math.floor(m / 60) + '시간 전'; };
@@ -820,15 +800,102 @@ function sendComment(it, code, text) {
   toast(DEMO ? '미리보기라서 보내지 않았어요' : (pending ? '고마워요. 직접 쓴 글은 바로 공개되지 않아요.' : '알려줘서 고마워요'));
   render();
 }
-function snippetHtml(it) { const c = latestSnippet(it.key); return c ? '<span class="cmt">' + ico('chat', 13, 2.2) + '<span>' + esc(c.text) + '</span><small>' + fmtAgo(c.ms) + '</small></span>' : ''; }
+function snippetHtml(it) {
+  if (it.type === 'toilet') {
+    const signal = toiletSignal(it.key);
+    return signal ? '<span class="signal">' + signal + '</span>' : '';
+  }
+  const c = latestSnippet(it.key); return c ? '<span class="cmt">' + ico('chat', 13, 2.2) + '<span>' + esc(c.text) + '</span><small>' + fmtAgo(c.ms) + '</small></span>' : ''; }
+
+// 댓글공개 탭은 코드 없이 시각·장소키·내용만 제공한다. 내 임시 기록은 요약하지 않는다.
+function toiletSignal(key, now = Date.now()) {
+  const latest = new Map();
+  for (const c of state.comments) {
+    if (c.key !== key || c.pending || c.mine || !Number.isSafeInteger(c.ms) || c.ms > now) continue;
+    const code = PRESETS.toilet.find(([,label]) => label === c.text)?.[0];
+    if (!code || now - c.ms >= (code === 'queue' ? 15 : 30) * 60000) continue;
+    if (!latest.has(code) || latest.get(code) < c.ms) latest.set(code,c.ms);
+  }
+  const line = code => fmtAgo(latest.get(code));
+  if (latest.has('closed')) {
+    if (latest.has("ok") || latest.has("queue")) return '출입 관련 제보가 엇갈려요.';
+    return line('closed') + ' 문이 닫혔다는 제보';
+  }
+  if (latest.has('queue')) return line('queue') + ' 줄이 길다는 제보';
+  if (latest.has('nopaper')) return line('nopaper') + ' 화장지가 없다는 제보';
+  return '';
+}
+function restricted(it) {
+  return it.st.off || /부터$/.test(it.st.label) ||
+    /출입\s*(제한|불가|금지)|폐쇄|이용\s*불가/.test([it.r['위치메모'],it.r['메모'],it.r['이용조건']].join(' '));
+}
+function alternative(it) {
+  const point = [it.lat,it.lon];
+  const norm = x => String(x.name || '').replace(/(개방|공중)?화장실|\s/g,'').toLowerCase();
+  // 현재 데이터의 행진 구간은 다리 북쪽이다. 여의도와 북쪽 시설을 섞지 않는다.
+  const origin = state.data.useMe ? state.me : point;
+  const bank = x => nearestZone([x.lat,x.lon]).name === '여의도';
+  const candidates = state.data.lists.toilet.filter(x => x.r['구역'] === it.r['구역'] && bank(x) === bank(it)
+    && x.key !== it.key && norm(x) !== norm(it) && dist(point,[x.lat,x.lon]) > 20
+    && !restricted(x) && !toiletSignal(x.key));
+  return candidates.sort((a,b) => dist(origin,[a.lat,a.lon]) - dist(origin,[b.lat,b.lon]))[0];
+}
+let originalKey = null;
+function switchFacility(next) {
+  if (!next) return render();
+  originalKey = originalKey ? null : state.selected;
+  state.selected = next.key;
+  state.clearInput = true;
+  render();
+  detail.scrollTop = 0;
+  $('dClose').focus({preventScroll:true});
+  focusOn([next.lat,next.lon],17);
+}
+function fieldInfo(it) {
+  if (it.type !== 'toilet') return '';
+  const signal = toiletSignal(it.key);
+  const issue = signal || restricted(it);
+  let html = signal ? '<p class="signal">' + signal + '</p>' : '';
+  if (originalKey && !findItem(originalKey)) originalKey = null;
+  if (originalKey) return html + '<button class="other" id="returnTo">‹ 이전 화장실로 돌아가기</button>';
+  if (!issue) return '';
+  return html + (alternative(it) ? '<button class="other" id="other">근처 다른 화장실 ›</button>' :
+    '<p class="basis">이 구간에서 안내할 다른 화장실이 없어요.</p>');
+}
+const travel = $('travel');
+const stations = {
+  신촌:['신촌역 2호선',37.55544008,126.93612044],
+  행진:['광흥창역 6호선',37.54782689,126.93173513],
+  여의도:['국회의사당역 9호선',37.52806725,126.91788542]
+};
+function travelNotice() {
+  const now = Date.now();
+  $('extension').hidden = travel.dataset.zone === '행진' ||
+    now < Date.parse('2026-12-23T00:00:00+09:00') || now >= Date.parse('2026-12-24T01:00:00+09:00');
+}
+function openTravel() {
+  const zone = state.zone;
+  travel.dataset.zone = zone;
+  $('travelTitle').textContent = zone + ' 귀가 안내';
+  $('extensionArea').textContent = zone;
+  const station = stations[zone];
+  $('station').textContent = station[0] + ' 길찾기';
+  $('station').href = routeLink(...station);
+  $('nine').hidden = zone !== '여의도';
+  travelNotice();
+  travel.showModal();
+}
+document.querySelectorAll('[data-travel]').forEach(b=>b.onclick=openTravel);
+$('travelClose').onclick=()=>travel.close();
+travel.addEventListener('keydown',e=>e.stopPropagation());
 
 /* ===== 내 위치 ===== */
 function nearestZone(me) { let best = null, bd = Infinity; for (const [name, z] of Object.entries(ZONES)) { const d = dist(me, z.center); if (d < bd) { bd = d; best = name; } } return { name: best, d: bd }; }
 function onPosition(lat, lon, first) {
   const prev = state.me;
   state.me = [lat, lon];
-  if (!meMarker) meMarker = L.marker(state.me, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false, zIndexOffset: 2000 }).addTo(map);
-  else meMarker.setLatLng(state.me);
+  if (map && !meMarker) meMarker = L.marker(state.me, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false, zIndexOffset: 2000 }).addTo(map);
+  else meMarker?.setLatLng(state.me);
   $('locFab').classList.add('on');
   if (first) {
     const nz = nearestZone(state.me);
@@ -854,7 +921,7 @@ function startLocate() {
 /* ===== 화면 ===== */
 function compute() {
   const z = ZONES[state.zone];
-  const useMe = !!state.me && dist(state.me, z.center) < 3000;
+  const useMe = !!state.me && dist(state.me, z.center) < 3000 && nearestZone(state.me).name === state.zone;
   const base = useMe ? state.me : z.center;
   const mk = (type, r, st, name, id) => { const lat = parseFloat(r['위도']), lon = parseFloat(r['경도']); return { type, r, st, name, key: type + ':' + (id || name + lat), lat, lon, d: dist(base, [lat, lon]) }; };
   const inZone = arr => arr.filter(r => r['구역'] === state.zone && valid(r));
@@ -865,7 +932,7 @@ function compute() {
   if (useMe) {
     const pick = list => list.filter(it => !it.st.off).sort((a, b) => a.d - b.d)[0];
     const plAll = state.places.filter(valid).map(r => mk(r['분류'] === '편의점' ? 'cvs' : 'food', r, placeState(r), r['이름']));
-    nearAll = { coffee: pick(state.stores.filter(valid).map(r => mk('coffee', r, storeState(r), r['매장명'], r['매장ID']))), toilet: pick(state.toilets.filter(valid).map(r => mk('toilet', r, toiletState(r), r['이름']))), cvs: pick(plAll.filter(p => p.type === 'cvs')), food: pick(plAll.filter(p => p.type === 'food')) };
+    nearAll = { coffee: pick(state.stores.filter(valid).map(r => mk('coffee', r, storeState(r), r['매장명'], r['매장ID']))), toilet: pick(toilet), cvs: pick(plAll.filter(p => p.type === 'cvs')), food: pick(plAll.filter(p => p.type === 'food')) };
   }
   return { z, useMe, base, nearAll, baseLabel: useMe ? '내 위치' : z.from, lists: { coffee, toilet, cvs: pl.filter(p => p.type === 'cvs'), food: pl.filter(p => p.type === 'food') } };
 }
@@ -879,7 +946,7 @@ function rowHtml(it, opt) {
   return '<button type="button" aria-haspopup="dialog" class="row' + (it.st.off ? ' off' : '') + '" data-key="' + esc(it.key) + '">'
     + '<span class="ic ' + it.type + '">' + ico(T.icon, 20) + '</span>'
     + '<span class="tx">' + (opt && opt.label ? '<span class="lb">' + T.label + (opt.zoneTag ? ' (' + esc(opt.zoneTag) + ')' : '') + '</span>' : '') + '<span class="nm">' + esc(it.name) + '</span><span class="sb">' + sub.join('') + '</span>' + snippetHtml(it) + '</span>'
-    + '<span class="rt"><b>' + fmtDist(it.d) + '</b><small>' + walkMin(it.d) + '</small></span>'
+    + '<span class="rt"><b>' + fmtDist(it.d) + '</b></span>'
     + '<span class="chev">' + ico('chev', 18) + '</span></button>';
 }
 // 목록과 핀이 새로 만들어져도 같은 항목과 같은 목록 위치로 돌아간다.
@@ -907,7 +974,7 @@ function spacePins() {
     if (!hidden) points.push(point);
   }
 }
-map.on('zoomend', spacePins);
+
 function render() {
   const active = document.activeElement;
   const previous = sheetBody.contains(active) || active.dataset.pin ? focusTarget(active) : null;
@@ -918,30 +985,32 @@ function render() {
 
   updateHome(D);
   /* 핀 */
-  pinLayer.clearLayers();
-  for (const type of showTypes().reverse()) {
-    if (listing ? !state.layers[type] : !['toilet','cvs'].includes(type)) continue;
-    const T = TYPE[type];
-    D.lists[type].forEach(it => {
-      if (!listing && it.key !== closest(D,type)?.key && state.selected !== it.key) return;
-      const cls = ['mk', type, it.st.off ? 'off' : '', it.st.unk ? 'unk' : '', it.st.key === 'check' ? 'check' : '', state.selected === it.key ? 'sel' : ''].join(' ');
-      const m = L.marker([it.lat, it.lon], { zIndexOffset: (type === 'coffee' ? 600 : type === 'toilet' ? (it.r['우선'] === 'Y' ? 380 : 300) : 0) + (state.selected === it.key ? 1000 : 0) - (it.st.off ? 400 : 0), icon: L.divIcon({ className: '', html: '<div class="' + cls + '">' + ico(T.icon, T.isz, 2.2) + (latestSnippet(it.key) ? '<i class="cdot"></i>' : '') + '</div>', iconSize: [T.size, T.size], iconAnchor: [T.size / 2, T.size / 2] }) });
-      m.priority = state.selected === it.key ? -1 : it.d + (it.st.off ? 100000 : 0);
-      m.addTo(pinLayer);
-      const pin = m.getElement();
-      pin.dataset.pin = it.key;
-      pin.setAttribute('aria-label', T.label + ' ' + it.name);
-      pin.setAttribute('aria-haspopup', 'dialog');
-      // 중복된 지도 핀은 탭 순서에서 빼고 목록의 버튼으로 탐색한다.
-      pin.tabIndex = -1;
-      m.on('click', () => select(it.key, pin));
-      pin.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(it.key, pin); }
+  if (map) {
+    pinLayer.clearLayers();
+    for (const type of showTypes().reverse()) {
+      if (listing ? !state.layers[type] : !['toilet','cvs'].includes(type)) continue;
+      const T = TYPE[type];
+      D.lists[type].forEach(it => {
+        if (!listing && it.key !== closest(D,type)?.key && state.selected !== it.key) return;
+        const cls = ['mk', type, it.st.off ? 'off' : '', it.st.unk ? 'unk' : '', it.st.key === 'check' ? 'check' : '', state.selected === it.key ? 'sel' : ''].join(' ');
+        const m = L.marker([it.lat, it.lon], { zIndexOffset: (type === 'coffee' ? 600 : type === 'toilet' ? (it.r['우선'] === 'Y' ? 380 : 300) : 0) + (state.selected === it.key ? 1000 : 0) - (it.st.off ? 400 : 0), icon: L.divIcon({ className: '', html: '<div class="' + cls + '">' + ico(T.icon, T.isz, 2.2) + (latestSnippet(it.key) ? '<i class="cdot"></i>' : '') + '</div>', iconSize: [T.size, T.size], iconAnchor: [T.size / 2, T.size / 2] }) });
+        m.priority = state.selected === it.key ? -1 : it.d + (it.st.off ? 100000 : 0);
+        m.addTo(pinLayer);
+        const pin = m.getElement();
+        pin.dataset.pin = it.key;
+        pin.setAttribute('aria-label', T.label + ' ' + it.name);
+        pin.setAttribute('aria-haspopup', 'dialog');
+        // 중복된 지도 핀은 탭 순서에서 빼고 목록의 버튼으로 탐색한다.
+        pin.tabIndex = -1;
+        m.on('click', () => select(it.key, pin));
+        pin.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(it.key, pin); }
+        });
       });
-    });
-  }
+    }
 
-  spacePins();
+    spacePins();
+  }
   let html = '';
   /* 종류 고르기 */
   html += '<div class="chips">';
@@ -951,7 +1020,7 @@ function render() {
   }
   html += '</div>';
 
-  html += '<p class="basis">' + esc(D.baseLabel) + '에서 직선거리 기준 · 도보 시간은 예상치예요.<br>' + hoursNotice + '</p>';
+  html += '<p class="basis">' + esc(D.baseLabel) + '에서 직선거리 기준<br>' + hoursNotice + '</p>';
   if (!showTypes().some(t => state.layers[t])) html += '<p class="empty">찾으실 시설을 선택해 주세요.</p>';
   /* 목록 */
   const submitLink = CONFIG.submitFormUrl ? ' <a class="link" target="_blank" rel="noopener" href="' + esc(CONFIG.submitFormUrl) + '">선결제 알려주기</a>' : '';
@@ -1000,7 +1069,7 @@ function render() {
 function findItem(key) { const D = state.data; if (!D) return null; for (const t of Object.keys(D.lists)) { const f = D.lists[t].find(it => it.key === key); if (f) return f; } return null; }
 function select(key, opener) {
   openerSelector = focusTarget(opener);
-  viewBeforeDetail = { autoFit, center:map.getCenter(), zoom:map.getZoom(), zone:state.zone };
+  viewBeforeDetail = { autoFit, center:map?.getCenter() || state.data.base, zoom:map?.getZoom() || 16, zone:state.zone };
   state.selected = key;
   let it = findItem(key);
   if (!it) { const keep = state.zone; for (const z of Object.keys(ZONES)) { if (z === keep) continue; state.zone = z; state.data = compute(); it = findItem(key); if (it) { state.manual = true; break; } } if (!it) { state.zone = keep; state.data = compute(); } }
@@ -1010,7 +1079,7 @@ function select(key, opener) {
   setModal(true);
   detail.scrollTop = 0;
   $('dClose').focus({ preventScroll:true });
-  focusOn([it.lat, it.lon], Math.max(map.getZoom(), 17));
+  focusOn([it.lat, it.lon], Math.max(map?.getZoom() || 0, 17));
 }
 function setModal(open) {
   $('dismiss').hidden = !open;
@@ -1029,6 +1098,7 @@ detail.addEventListener('keydown', e => {
   }
 });
 function closeDetail() {
+  originalKey = null;
   state.selected = null;
   setModal(false);
   if (viewBeforeDetail?.zone === state.zone) { if (viewBeforeDetail.autoFit) fitCourse(); else focusOn(viewBeforeDetail.center, viewBeforeDetail.zoom); }
@@ -1041,7 +1111,10 @@ function renderDetail() {
   const it = findItem(state.selected);
   if (!it) return closeDetail();
   const D = state.data, r = it.r, kv = [];
-  kv.push(['거리', esc(D.baseLabel) + '에서 ' + fmtDist(it.d) + ', ' + walkMin(it.d)]);
+  const origin = originalKey && !D.useMe && findItem(originalKey);
+  const basis = origin ? '이전 화장실' : D.baseLabel;
+  const distance = origin ? dist([origin.lat,origin.lon],[it.lat,it.lon]) : it.d;
+  kv.push(['거리', esc(basis) + '에서 직선 ' + fmtDist(distance)]);
   if (it.type === 'coffee') {
     kv.push(['품목', esc(r['품목']) + (r['총수량'] ? ' ' + esc(r['총수량']) : '')]);
     if (r['수령방법']) kv.push(['받는 법', esc(r['수령방법'])]);
@@ -1051,6 +1124,9 @@ function renderDetail() {
   } else if (it.type === 'toilet') {
     kv.push(['구분', esc(TOILET_KIND[r['구분']] || r['구분'])]);
     if (r['개방종료']) kv.push(['개방 시간', esc(is24(r['개방종료']) ? '24시간' : (r['개방시작'] ? r['개방시작'] + '~' + r['개방종료'] : r['개방종료'] + '까지'))]);
+    for (const label of ['입구','층','이용조건']) {
+      if (publicNote(r[label])) kv.push([label,esc(publicNote(r[label]))]);
+    }
     if (r['칸수']) kv.push(['칸 수', esc(r['칸수'])]);
     if (publicNote(r['위치메모'])) kv.push(['위치', esc(publicNote(r['위치메모']))]);
     if (r['성별분리']) kv.push(['성별 분리', esc(r['성별분리'])]);
@@ -1083,10 +1159,13 @@ function renderDetail() {
   detail.innerHTML = '<button class="d-close" id="dClose" aria-label="닫기">' + ico('x', 18, 2.4) + '</button>'
     + '<div class="d-cat">' + TYPE[it.type].label + '</div><div class="d-name" id="detailName">' + esc(it.name) + '</div>'
     + (it.st.label ? '<div class="d-badges"><span class="badge ' + (it.st.tone || '') + '">' + esc(it.st.label) + '</span></div>' : '')
+    + fieldInfo(it)
     + (it.st.note ? '<div class="d-note">' + esc(it.st.note) + '</div>' : '')
     + kv.map(([k, v]) => '<div class="kv"><span>' + k + '</span><span>' + v + '</span></div>').join('')
     + '<p class="basis">' + hoursNotice + '</p>'
     + '<div class="d-act"><a class="cta" target="_blank" rel="noopener" href="' + routeLink(it.name, it.lat, it.lon) + '">' + ico('nav', 18) + '카카오맵으로 길찾기</a></div>' + rep;
+  if ($('other')) $('other').onclick = () => switchFacility(alternative(it));
+  if ($('returnTo')) $('returnTo').onclick = () => switchFacility(findItem(originalKey));
   $('dClose').addEventListener('click', closeDetail);
   detail.querySelectorAll('.pchip').forEach(b => b.addEventListener('click', () => sendComment(it, b.dataset.code, b.textContent)));
   const inp = $('cmInput'), snd = $('cmSend');
@@ -1111,22 +1190,14 @@ function goZone(zone, manual) {
   else focusOn(state.data.useMe ? state.me : z.center, listing ? z.zoom : 17);
 }
 async function refresh() {
+  const comments = load(CONFIG.commentsCsv, [], 0, okComments);
   let [s, t, p] = await Promise.all([load(CONFIG.storesCsv, FALLBACK_STORES, 0, okStores), load(CONFIG.toiletsCsv, FALLBACK_TOILETS, CONFIG.slowRefreshSec, okPlaces), load(CONFIG.placesCsv, FALLBACK_PLACES, CONFIG.slowRefreshSec, okPlaces)]);
   s = fixStores(s.map(r => ({ ...r }))); t = t.map(r => fixRow({ ...r })); p = p.map(r => fixRow({ ...r }));
-  state.stores = DEMO ? DEMO_STORES.concat(s) : s;
+  state.stores = s;
   state.toilets = t.length ? t : FALLBACK_TOILETS;
   state.places = p.length ? p : FALLBACK_PLACES;
-  const cRows = await load(CONFIG.commentsCsv, [], 0, okComments);
-  state.comments = cRows.map(c => ({ ms: Number(c['ms']), key: c['장소키'], text: c['내용'] })).filter(c => c.key && c.text && isFinite(c.ms));
-  if (DEMO) {
-    const t0 = FALLBACK_TOILETS.find(x => x['구역'] === '신촌'), n = Date.now();
-    state.comments = state.comments.concat([
-      { ms: n - 4 * 60000, key: 'toilet:' + t0['이름'] + parseFloat(t0['위도']), text: '화장지가 없어요' },
-      { ms: n - 21 * 60000, key: 'toilet:' + t0['이름'] + parseFloat(t0['위도']), text: '줄이 길어요' },
-      { ms: n - 7 * 60000, key: 'coffee:T2', text: '커피 떨어졌어요' },
-      { ms: n - 9 * 60000, key: 'coffee:T2', text: '커피 떨어졌어요' },
-    ]);
-  }
+  const cRows = await comments;
+  state.comments = cRows.map(c => ({ ms: Number(c['ms']), key: c['장소키'], text: c['내용'] })).filter(c => c.key && c.text && Number.isSafeInteger(c.ms) && c.ms <= Date.now());
   if (!state.manual && state.zone !== autoZone()) return goZone(autoZone(), false);
   render();
 }
@@ -1136,9 +1207,91 @@ document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click'
 $('dismiss').addEventListener('click', closeDetail);
 state.toilets = FALLBACK_TOILETS; state.places = FALLBACK_PLACES;
 
+function loadLibrary(name) {
+  return new Promise((resolve,reject)=>{
+    const script = document.createElement('script');
+    script.src = '/map/vendor/' + name + '.js';
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.append(script);
+  });
+}
+async function initMap() {
+  courseButton.disabled = true;
+  try { await loadLibrary('leaflet'); }
+  catch { $('map').textContent = '지도를 불러오지 못했어요. 전체 목록에서 시설을 찾아보세요.'; return; }
+  map = L.map('map', { zoomControl: false, attributionControl: false, minZoom: 11, zoomSnap: 0.25, maxZoom: 19 }).setView(ZONES['신촌'].center, 16);
+  L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
+
+  function useRaster() {
+    if (baseLayer) { try { map.removeLayer(baseLayer); } catch (e) {} }
+    baseLayer = L.tileLayer('https://tiles.osm.kr/hot/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+  }
+  (async function initBase() {
+    const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+    if (params.get('raster') === '1' || !hasGL ) return useRaster();
+    try {
+      await loadLibrary('maplibre-gl');
+      await loadLibrary('leaflet-maplibre-gl');
+      const style = await (await fetch('https://tiles.openfreemap.org/styles/positron',{signal: AbortSignal.timeout(6000)})).json();
+      style.layers = style.layers.filter(l => l.type !== 'fill-extrusion');
+      for (const l of style.layers) {
+        // 도로번호가 없는 지물은 길이를 숫자로 비교하기 전에 제외한다.
+        if (['highway-shield-non-us','highway-shield-us-interstate','road_shield_us'].includes(l.id) && l.filter) {
+          l.filter = ['all', ['==', ['typeof', ['get', 'ref_length']], 'number'], l.filter];
+        }
+        const tf = l.layout && l.layout['text-field'];
+        if (tf && JSON.stringify(tf).includes('name')) l.layout['text-field'] = ['coalesce', ['get', 'name:ko'], ['get', 'name']];
+      }
+      baseLayer = L.maplibreGL({ style, attribution: '&copy; OpenStreetMap, OpenFreeMap' }).addTo(map);
+      const gl = baseLayer.getMaplibreMap();
+      let ok = false;
+      gl.once('load', () => { ok = true; });
+      setTimeout(() => { if (!ok) useRaster(); }, 6000);
+    } catch (e) { useRaster(); }
+  })();
+  pinLayer = L.layerGroup().addTo(map);
+  L.polyline(coursePoints,{...pathStyle,color:'#fff',weight:9}).addTo(map);
+  courseLine = L.polyline(coursePoints,{...pathStyle,color:'#ed4620',weight:5,dashArray:'10 7'}).addTo(map);
+  courseLabels = L.layerGroup().addTo(map);
+  arrows = L.layerGroup().addTo(map);
+  map.on('moveend',updateCourse);
+  map.on('dragstart',()=>{ autoFit=false; });
+  map.getContainer().addEventListener('wheel',()=>{autoFit=false;},{passive:true});
+  map.getContainer().addEventListener('pointerdown',()=>{autoFit=false;},{passive:true});
+  // 한글 웹폰트가 로드되거나 화면이 회전하면 지도 컨테이너의 실측 높이로 다시 맞춘다.
+  new ResizeObserver(()=>{
+    if (autoFit && !state.selected) fitCourse();
+    else { map.invalidateSize({pan:false}); updateCourse(); }
+  }).observe(map.getContainer());
+  if (matchMedia('(min-width:900px)').matches) L.control.zoom({position:'topright'}).addTo(map);
+
+  map.on('zoomend', spacePins);
+  courseButton.disabled = false;
+  if (state.me) onPosition(...state.me,false);
+  render();
+  const selected = findItem(state.selected);
+  if (selected) focusOn([selected.lat,selected.lon],17);
+  else if (listing || state.manual) focusOn(state.data.base,state.data.z.zoom);
+  else fitCourse();
+}
 goZone(state.zone, false);
+initMap();
 refresh().then(() => { if (simMe) startLocate(); });
 setInterval(refresh, CONFIG.refreshSec * 1000);
+// Keep expiry independent of network refresh, including after background suspension.
+let snapshot = phase();
+function tick() {
+  if (travel.open) travelNotice();
+  const stamp = phase() + (state.comments.length ? state.data.lists.toilet.map(x=>toiletSignal(x.key)).join('|') : '');
+  if (stamp !== snapshot) {
+    snapshot = stamp;
+    if (!state.manual && state.zone !== autoZone()) goZone(autoZone(),false);
+    else render();
+  }
+}
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) tick(); });
+setInterval(tick,1000);
 </script>
 </body>
 </html>
