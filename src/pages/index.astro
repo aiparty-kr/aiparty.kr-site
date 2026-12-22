@@ -3,8 +3,9 @@ import Layout from "../layouts/Layout.astro";
 import publicFounders from "../data/public-founders.json";
 
 // 첫 화면에는 선언문(Day 2 글)을 둡니다. 논고 전문은 /treatise에 그대로 있습니다.
+const proposalTitle = "내일은 내 일이다";
 const toc = [
-	{ id: "treatise", label: "인류를 위한 (신)민주주의 제안" },
+	{ id: "treatise", label: proposalTitle },
 	{ id: "join", label: "함께 바꾸자" },
 	{ id: "founding-members", label: "발기인 동의서" },
 ];
@@ -70,8 +71,7 @@ const organizerTotal = organizers.length;
 
 		<section id="brief">
 			<div class="max-w-4xl mx-auto px-6">
-				<p class="mb-3 text-base text-stone-300">내일은 내 일이다.</p>
-				<h1 class="t-title">인류를 위한 (신)민주주의 제안</h1>
+				<h1 class="t-title">{proposalTitle}</h1>
 				<div class="mt-6 flex flex-wrap gap-3">
 					<a href="#founding-members" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-900 bg-white rounded-full hover:bg-stone-200 transition-colors tracking-[-0.14px]">발기인 되기</a>
 					<a href="https://calendar.google.com/appointments/schedules/AcZssZ3lZGCtzQccqigLkDvrFf3pcJfnFn5QDBVwRc6KwgZ6eJbQQrMSJe3v_hR4eYk1RBOIpSgTGQck" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-11 px-4 text-sm font-medium text-stone-200 border border-stone-600 rounded-full hover:bg-white/10 transition-colors tracking-[-0.14px]">커피챗 하기</a>
@@ -79,7 +79,7 @@ const organizerTotal = organizers.length;
 			</div>
 		</section>
 
-		<section id="treatise" aria-label="인류를 위한 (신)민주주의 제안">
+		<section id="treatise" aria-label={proposalTitle}>
 			<div class="max-w-4xl mx-auto px-6">
 				<div class="manifesto">
 					<p>우리 중에 계엄을 원한 사람이 있었나.<br/>대법원장 탄핵을 원한 사람이 있었나.</p>

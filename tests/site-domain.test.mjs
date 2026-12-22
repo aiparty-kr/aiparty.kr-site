@@ -30,3 +30,12 @@ test('public pages and invitation copy use the approved name', () => {
   assert.ok(read('public/community/account.js').includes("title: '내일'"));
   assert.ok(read('src/meetup/connect.js').includes("title: '내일 밋업'"));
 });
+
+test('the homepage and its introduction link share one unpunctuated proposal title', () => {
+  const source = read('src/pages/index.astro');
+  assert.ok(source.includes('const proposalTitle = "내일은 내 일이다";'));
+  assert.ok(source.includes('id: "treatise", label: proposalTitle'));
+  assert.ok(source.includes('<h1 class="t-title">{proposalTitle}</h1>'));
+  assert.ok(source.includes('id="treatise" aria-label={proposalTitle}'));
+  assert.doesNotMatch(source, /인류를\s*위한\s*\(?신\)?\s*민주주의\s*제안/);
+});
