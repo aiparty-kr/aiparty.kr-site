@@ -19,15 +19,18 @@ https://naeil.me
 
 ## 운영 배포
 
-`naeil.me`는 Cloudflare Workers의 `aiparty-naeil`에서 정적 파일을 제공합니다. 기존 GitHub Pages 배포는 별도입니다. main에 병합해도 Workers에 자동으로 반영되지 않습니다. Cloudflare에 인증한 운영자가 배포할 커밋에서 아래 명령을 실행합니다.
+`naeil.me`는 Cloudflare Workers의 `aiparty-naeil`에서 정적 파일과 집회 지도 API를 제공합니다. 기존 GitHub Pages 배포는 별도입니다. main에 병합해도 Workers에 자동으로 반영되지 않습니다. Cloudflare에 인증한 운영자가 배포할 커밋에서 아래 명령을 실행합니다.
 
 ```sh
 npm ci
 node --test tests/*.test.mjs
 npm run build
-cf deploy dist --dry-run
-cf deploy dist
+node map-worker/build.mjs
+cf deploy --prebuilt --dry-run
+cf deploy --prebuilt
 ```
+
+Node 24에서 실행합니다. 정적 파일만 배포하면 지도 API와 비공개 저장소 연결이 빠지므로 위 절차로 함께 배포합니다. 지도 API는 기존 Supabase 사용자와 관리자 권한을 확인하고 Field SQLite Durable Object에 기록합니다. /map/review/에서 기존 관리자만 수령 사진과 신고를 검토하고 매장 확인 시각과 수량을 보정할 수 있습니다. 2026년 12월 22일 공개 시트에 등록된 M1 핫초코 50잔은 확인 시각이 없는 최초 배정량입니다. 품목, 수량 또는 수령 시간이 바뀌면 map-worker/index.mjs의 등록 기준과 제출 조건을 검토하세요. 사진은 검토 또는 6시간 후 앱 저장소에서 삭제하고 행사 기록은 12월 25일 오전 6시(한국 시간)에 만료합니다. 인프라 복원용 백업은 별도입니다.
 
 배포 후 Cloudflare의 Worker → Domains에서 `naeil.me` 연결을 확인하고 로그인 화면, 대시보드 집계, 밋업과 사이트맵을 확인합니다. 기존 초대 링크를 열 수 있도록 밋업 클라이언트는 이전 도메인도 허용합니다. 클라이언트를 수정하면 `public/meetup/skill.md`의 SHA-256도 갱신합니다.
 

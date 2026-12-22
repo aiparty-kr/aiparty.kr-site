@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>내일 · 현장 검토</title>
+<style>body{max-width:640px;margin:5vh auto;padding:0 20px;font:16px/1.5 system-ui;color:#1c1c20}button,input{font:inherit;min-height:44px;border:0;background:#efeff3;border-radius:12px;padding:0 12px;margin:4px}button{cursor:pointer}article{margin:20px 0}img{width:min(100%,360px);display:block}code{overflow-wrap:anywhere}</style>
+<h1>현장 검토</h1><a id="login" href="/auth/?next=%2Fmap%2Freview%2F">관리자 로그인</a>
+<p role="status" id="status"></p><main id="out"></main>
+<script type="module">
+import {supabase} from '/community/client.js';
+let photoUrl;const q=id=>document.getElementById(id);
+function clear(){if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;q('out').replaceChildren()}
+async function api(op,a={}){
+ const key=(await supabase.auth.getSession()).data.session?.access_token;if(!key)throw Error('관리자 로그인이 필요합니다.');
+ let r=await fetch('/map/api/'+op,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(a),cache:'no-store'});
+ if(!r.ok)throw Error('검토 권한과 대상 상태를 확인해 주세요.');
+ return op==='photo'?r.blob():r.json()
+}
+function add(t,text='',parent=q('out')){let n=document.createElement(t);n.textContent=text;parent.append(n);return n}
+function button(label,fn,parent){let b=add('button',label,parent);b.onclick=async()=>{try{await fn()}catch(e){q('status').textContent=e.message}}}
+function logout(){clear();q('login').hidden=false}
+window.addEventListener('pagehide',logout)
+async function refresh(){
+ clear();const d=await api('review');q('login').hidden=true;q('status').textContent='';
+ button('새로고침',refresh);button('나가기',logout);
+ add('h2','매장 확인 수량')
+ for(const s of d.stock){
+  const row=add('article');add('p',s.item+' · '+s.name+' · '+(s.at?s.count+'잔':'확인 시각 없음')+' / 총 '+s.total+'잔',row);
+  const n=add('input','',row);n.type='number';n.value=s.count;n.min=0;n.max=s.total;
+  const at=add('input','',row);at.type='datetime-local';at.value=new Date(Date.now()+32400000).toISOString().slice(0,16);
+  button('한국 시각 기준 보정',async()=>{await api('adjust',{item:s.item,count:Number(n.value),at:Date.parse(at.value+':00+09:00')});await refresh()},row)
+ }
+ add('h2','사진 검토')
+ for(const x of [...d.cups,...d.proofs].filter(x=>['pending','expired'].includes(x.state))){
+  const row=add('article');add('p',(x.item||'탑승')+' · '+x.id.slice(0,8)+' · '+(x.state==='pending'?'대기':'사진 만료'),row)
+  if(d.photos.includes(x.id))button('비공개 사진 열기',async()=>{
+    if(photoUrl)URL.revokeObjectURL(photoUrl);document.querySelectorAll('img').forEach(n=>n.remove());
+    photoUrl=URL.createObjectURL(await api('photo',{id:x.id}));add('img','',row).src=photoUrl;
+  },row)
+  if(x.state==='pending')button('승인',async()=>{await api('moderate',{id:x.id,action:'approved'});await refresh()},row)
+  if(x.item||x.state==='pending')button('반려',async()=>{await api('moderate',{id:x.id,action:'rejected'});await refresh()},row)
+ }
+ add('h2','신고 검토')
+ for(const x of d.reports){const row=add('article');add('p',x.reason+' · '+x.post.slice(0,8),row);button('공개 중지',async()=>{await api('moderate',{id:x.post,action:'hide'});await refresh()},row)}
+}
+supabase.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')logout()})
+try{await refresh()}catch(e){logout();q('status').textContent=e.message}
+</script></html>
