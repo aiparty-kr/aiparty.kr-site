@@ -394,6 +394,12 @@
   @media(max-width:355px){#waypoint{font-size:14px;padding:7px 10px}#waypoint small{font-size:12px}#navTools button{padding:0 10px;font-size:13px}#goal{font-size:14px}}
   @media(min-width:900px){ #navTools {right:58px} .following #navTools {right:12px} }
 #navTools {top:auto;bottom:26px;right:9px}
+#walking,#walkTiles,#walkPath{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;border-radius:inherit}
+#walking{z-index:2;background:#eff2f5;touch-action:none}
+#walking[hidden]{display:none}
+#walkPath{pointer-events:none}
+#walking .credit{position:absolute;bottom:3px;right:7px;background:#fffe;font-size:11px;padding:1px 4px;color:#374554}
+#walking .credit a{color:inherit}
 </style>
 </head>
 <body>
@@ -412,6 +418,10 @@
 </header>
 <div id="map" aria-label="신촌 연세로에서 서강대교를 지나 여의도 국회 앞까지 예상 행진 경로">
   <div id="flatMap"></div>
+  <div id="walking" hidden>
+    <div id="walkTiles"></div><svg id="walkPath" aria-hidden="true"></svg>
+    <div class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · OpenFreeMap</div>
+  </div>
   <div id="waypoint" hidden></div>
   <div id="navTools" hidden><button id="stopGPS">추적 중지</button></div>
   <div id="goal" hidden></div>
@@ -723,6 +733,7 @@ function courseSymbol(layer,point,html,cls,offset) {
 }
 function updateCourse() {
   if (!map) return;
+  if(!$('walking').hidden){courseButton.textContent='전체 경로';return}
   const size = map.getSize();
   if (!size.x || !size.y) return;
   const wide = map.getZoom() < 15;
@@ -789,7 +800,7 @@ function updateCourse() {
     length+=d;
   }
 }
-courseButton.onclick=()=>{pauseNav();
+courseButton.onclick=()=>{const wasWalking=!$('walking').hidden;pauseNav();if(wasWalking)return fitCourse();
   if(map.getBounds().contains(courseLine.getBounds())) focusOn(standId ? stands[standId].slice(2) : state.data.base,17);
   else fitCourse();
 };
@@ -1248,7 +1259,7 @@ function nearestZone(me) { let best = null, bd = Infinity; for (const [name, z] 
 const gps={watch:null,stamp:0,accuracy:0,manual:false,follow:false,heading:null,moving:false,reason:'',match:null,zone:null};
 const rad=Math.PI/180;
 const bearing=(a,b)=>Math.atan2((b[1]-a[1])*Math.cos(a[0]*rad),b[0]-a[0])/rad;
-const delta=(a,b)=>((a-b+540)%360)-180;
+const delta=(a,b)=>((a-b+540)%360+360)%360-180;
 const marks=[[21,'신촌역'],[60,'서강대역 인근'],[77,'광흥창역'],[104,'서강대교 북단'],[107,'서강대교 남단'],[coursePoints.length-1,'국회 앞']];
 const lengths=[0];
 for(let i=1;i<coursePoints.length;i++)lengths.push(lengths[i-1]+dist(coursePoints[i-1],coursePoints[i]));
@@ -1272,12 +1283,144 @@ function matchCourse(p){
   best.next=marks.find(([i])=>lengths[i]>m+12);
   return best;
 }
+// Independent, interactive, pitch-locked surface. Never use the estimated route as a compass.
+let needRaster=false,walking,walkStyle,walkLoaded=false,walkFailed=false,freePan=false,walkZoom=16.25;
+const xyFor=p=>[p[1],p[0]];
+// A tiled 2D canvas for devices without WebGL. Rotate the tiles, keep the overlay text upright.
+function rasterCamera(){
+  const box=$('walkTiles'),pane=document.createElement('div');
+  box.replaceChildren(pane);pane.style.position='absolute';
+  $('walking').querySelector('.credit').innerHTML='© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  const tile=L.map(pane,{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,keyboard:false,boxZoom:false,zoomSnap:0,zoomAnimation:false});
+  L.tileLayer('https://tiles.osm.kr/hot/{z}/{x}/{y}.png',{maxZoom:19}).addTo(tile);
+  let center=L.latLng(state.me||state.data.base),zoom=16,b=0,pad=0,frame;
+  const turn=(p,deg)=>{const c=Math.cos(deg*rad),s=Math.sin(deg*rad);return L.point(c*p.x-s*p.y,s*p.x+c*p.y)};
+  const origin=()=>L.point(box.clientWidth/2,box.clientHeight/2+pad);
+  function draw(){
+    const o=origin(),size=2*Math.ceil(Math.hypot(o.x,o.y));
+    Object.assign(pane.style,{width:size+'px',height:size+'px',left:o.x-size/2+'px',top:o.y-size/2+'px',transform:'rotate('+(-b)+'deg)'});
+    tile.invalidateSize({pan:false});tile.setView(center,zoom+1,{animate:false});paintWalking();
+  }
+  function move(opts,smooth){
+    cancelAnimationFrame(frame);
+    const start=performance.now(),from=b,angle=delta(opts.bearing,b),loc=center;
+    pad=opts.padding.top/2;zoom=opts.zoom;
+    function step(){
+      const f=smooth?Math.min(1,(performance.now()-start)/410):1;
+      b=from+angle*f;
+      center=L.latLng(loc.lat+(opts.center[1]-loc.lat)*f,loc.lng+(opts.center[0]-loc.lng)*f);
+      draw();if(f<1)frame=requestAnimationFrame(step);
+    }
+    step();
+  }
+  const active=new Map(),point=e=>L.point(e.clientX,e.clientY);
+  const gesture=()=>{
+    const [a,c]=active.values();
+    return c?{at:a.add(c).divideBy(2),span:a.distanceTo(c),dir:bearing([0,0],[c.x-a.x,c.y-a.y])}:{at:a};
+  };
+  box.onpointerdown=e=>{active.set(e.pointerId,point(e));box.setPointerCapture(e.pointerId)};
+  box.onpointerup=box.onpointercancel=e=>active.delete(e.pointerId);
+  box.onpointermove=e=>{
+    if(!active.has(e.pointerId)||active.get(e.pointerId).distanceTo(point(e))<2)return;
+    const last=gesture();active.set(e.pointerId,point(e));const now=gesture();
+    cancelAnimationFrame(frame);browsing();
+    center=tile.unproject(tile.project(center,zoom+1).subtract(turn(now.at.subtract(last.at),b)),zoom+1);
+    if(last.span&&now.span){zoom=Math.max(11,Math.min(18,zoom+Math.log2(now.span/last.span)));b-=delta(now.dir,last.dir)}
+    draw();
+  };
+  box.onwheel=e=>{e.preventDefault();cancelAnimationFrame(frame);browsing();zoom=Math.min(18,Math.max(11,zoom-Math.sign(e.deltaY)*.5));draw()};
+  walkLoaded=true;
+  return {raster:true,resize:draw,jumpTo:o=>move(o,false),easeTo:o=>move(o,true),getBearing:()=>b,getPitch:()=>0,getZoom:()=>zoom,getCenter:()=>center,getContainer:()=>box,
+    project:([x,y])=>origin().add(turn(tile.project([y,x],zoom+1).subtract(tile.project(center,zoom+1)),-b))};
+}
+
+function paintWalking(){
+  const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  if(!walking||$('walking').hidden)return;
+  const w=$('walking').clientWidth,h=$('walking').clientHeight;
+  const project=p=>walking.project(xyFor(p));
+  const track=coursePoints.map(project);
+  const me=state.me&&project(state.me);
+  const points=track.map(p=>p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ');
+  let svg='<g stroke-linecap="round" stroke-linejoin="round" fill="none"><polyline points="'+points+'" stroke="#fff" stroke-width="10"/><polyline points="'+points+'" stroke="#f05224" stroke-width="6" stroke-dasharray="16 5"/>';
+  let next=34;
+  for(let i=1;i<track.length;i++){
+    const a=track[i-1],b=track[i],d=gap(a,b);
+    if(!d)continue;
+    while(next<d){
+      const p={x:a.x+(b.x-a.x)*next/d,y:a.y+(b.y-a.y)*next/d};
+      if(p.x>8&&p.x<w-8&&p.y>8&&p.y<h-12&&(!me||gap(p,me)>32)){
+        svg+='<g transform="translate('+p.x+' '+p.y+') rotate('+(Math.atan2(b.y-a.y,b.x-a.x)/rad)+')"><path d="M-4 -6L3 0L-4 6" stroke="white" stroke-width="7"/><path d="M-4 -6L3 0L-4 6" stroke="#d83e14" stroke-width="3.5"/></g>';
+      }
+      next+=92;
+    }
+    next-=d;
+  }
+  svg+='</g>';
+  const label=(p,name,color)=>{
+    if(p.x<8||p.x>w-8||p.y<22||p.y>h-24||(me&&gap(p,me)<32))return;
+    svg+='<g transform="translate('+p.x+' '+p.y+')"><circle r="6" stroke="white" stroke-width="3" fill="'+color+'"/><text x="'+(p.x>w/2?-12:12)+'" y="5" text-anchor="'+(p.x>w/2?'end':'start')+'" fill="'+color+'" stroke="white" stroke-width="4" paint-order="stroke" font-size="14" font-weight="700">'+name+'</text></g>';
+  };
+  label(track[0],'연세로 출발','#007456');label(track.at(-1),'국회 앞 도착','#232332');
+  if(walking.getZoom()>13.5)for(const [name,y,x] of Object.values(stations))label(project([y,x]),name,'#18518e');
+  if(me){
+    const angle=gps.follow?0:delta(gps.heading,walking.getBearing());
+    svg+='<g transform="translate('+me.x+' '+me.y+') rotate('+angle+')"><circle r="23" fill="#0078ff31"/><circle r="12" fill="#1375ff" stroke="#fff" stroke-width="3"/>'+(gps.heading===null?'':'<path d="M0 -23L9 -12L0 -15L-9 -12Z" fill="#0071fc" stroke="white" stroke-width="1.5"/><path d="M0 -7L6 6L0 3L-6 6Z" fill="white"/>')+'</g>';
+  }
+  $('walkPath').innerHTML=svg;
+}
+function browsing(){
+  gps.follow=false;freePan=true;$('waypoint').hidden=true;
+  $('locFab').textContent='내 위치';
+  courseButton.textContent='전체 경로';
+}
+function createWalking(){
+  if(walking)return;
+  if(needRaster||walkFailed){walking=rasterCamera();return}
+  if(!walkStyle)return;
+  try{
+    walking=new maplibregl.Map({container:'walkTiles',style:structuredClone(walkStyle),center:xyFor(state.me||state.data.base),zoom:walkZoom,minZoom:11,maxZoom:19,pitch:0,maxPitch:0,bearing:gps.heading??0,bearingSnap:0,touchPitch:false,pitchWithRotate:false,attributionControl:false,fadeDuration:0});
+    walking.touchPitch.disable();
+    walking.on('move',paintWalking);
+    for(const type of ['dragstart','zoomstart','rotatestart','movestart'])walking.on(type,e=>{if(e.originalEvent)browsing()});
+    walking.once('load',()=>{if(walking===instance){walkLoaded=true;syncNav()}});
+    const instance=walking;
+    const backup=()=>{
+      if(walking!==instance)return;
+      needRaster=true;walking=undefined;walkLoaded=false;
+      try{instance.remove()}catch{}
+      syncNav();
+    };
+    walking.on('webglcontextlost',backup);
+    setTimeout(()=>{if(!walkLoaded)backup()},8500);
+  }catch{needRaster=true;walking=rasterCamera()}
+}
+function walkCamera(follow){
+  const allowed=!listing&&!state.selected&&map&&!gps.manual&&(follow||freePan);
+  if(allowed&&!walking)createWalking();
+  const open=!!(allowed&&walkLoaded&&!walkFailed);
+  const entering=open&&$('walking').hidden;
+  $('walking').hidden=!open;$('flatMap').inert=open;
+  if(!open)return;
+  if(entering)walking.resize();
+  courseButton.textContent='전체 경로';
+  if(follow){
+    const opts={center:xyFor(state.me),bearing:walking.getBearing()+delta(gps.heading??0,walking.getBearing()),pitch:0,zoom:walkZoom,padding:{top:Math.round($('walking').clientHeight*.29),left:0,right:0,bottom:0}};
+    if(entering||matchMedia('(prefers-reduced-motion:reduce)').matches)walking.jumpTo(opts);
+    else walking.easeTo({...opts,duration:475});
+  }else if(entering){
+    const c=map.getCenter();walking.jumpTo({center:[c.lng,c.lat],zoom:map.getZoom()-1,bearing:0,padding:{top:0,left:0,right:0,bottom:0}});
+  }
+  paintWalking();
+}
+new ResizeObserver(()=>{if(walking&&!$('walking').hidden){walking.resize();paintWalking()}}).observe($('map'));
+
 let watchSeq=0;
 function syncNav(){
   const live=!!state.me&&state.watching&&!gps.manual;
   const follow=live&&gps.follow&&!listing&&!state.selected;
   $('navTools').hidden=!state.watching||listing||!!state.selected;
-  $('locFab').textContent=state.me&&!follow?'재중심':'내 위치';
+  $('locFab').textContent='내 위치';
   const near=follow&&gps.match.gap<=40&&gps.match.next;
   $('waypoint').hidden=!near;
   if(near){
@@ -1286,17 +1429,17 @@ function syncNav(){
     $('waypoint').innerHTML=opposite?'<small>예상 경로</small>행진 방향과 달라요':'<small>예상 경로상 다음 지점</small>'+name+' · '+fmtDist(lengths[i]-gps.match.m);
   }
   $('routeInfo').querySelector('small').textContent=gps.reason||'현장 안내를 우선해 주세요.';
-  if(map)updateCourse();
+  walkCamera(follow);if(map)updateCourse();
 }
-function pauseNav(){gps.follow=false;syncNav()}
+function pauseNav(){gps.follow=false;freePan=false;syncNav()}
 function stopGPS(reason=''){
-  watchSeq++;
+  freePan=false;watchSeq++;
   if(gps.watch!==null)navigator.geolocation?.clearWatch(gps.watch);
   gps.watch=null;state.watching=false;gps.follow=false;gps.manual=false;
   loseFix(reason);
 }
 function loseFix(reason){
-  state.me=null;gps.match=null;gps.heading=null;gps.zone=null;gps.stamp=0;gps.reason=reason;
+  gps.anchor=null;gps.moving=false;state.me=null;gps.match=null;gps.heading=null;gps.zone=null;gps.stamp=0;gps.reason=reason;
   meMarker?.remove();meMarker=null;$('locFab').classList.remove('on');
   if(!state.manual&&!listing&&!state.selected)state.zone=autoZone();
   syncNav();render();if(!listing&&!state.selected)fitCourse();
@@ -1306,7 +1449,7 @@ function locateMarker(){
   if (!meMarker) meMarker=L.marker(state.me,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]}),interactive:false,zIndexOffset:2000}).addTo(map);
   else meMarker.setLatLng(state.me);
   const dot=meMarker.getElement()?.firstChild;
-  if(dot){dot.classList.toggle('directed',gps.moving);dot.style.transform='rotate('+gps.heading+'deg)'}
+  if(dot){dot.classList.toggle('directed',gps.moving);dot.style.transform='rotate('+(gps.heading??0)+'deg)'}
 }
 function receivePosition({coords:c,timestamp}){
   const now=Date.now(),p=[c.latitude,c.longitude];
@@ -1316,14 +1459,20 @@ function receivePosition({coords:c,timestamp}){
   const match=matchCourse(p);
   if(match.gap>1800)return loseFix('행사 구간에서 멀리 있어요.');
   const old=state.me,travel=old?dist(old,p):0,init=!old;
-  const moving=c.speed!==null&&c.speed>=.65&&c.speed<12;
-  const sensed=moving&&Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360;
-  const derived=old&&travel>Math.max(8,c.accuracy*1.4)&&travel<100&&c.speed!==0;
+  const anchor=gps.anchor;
+  const moved=anchor?dist(anchor.p,p):0,elapsed=anchor?(timestamp-anchor.t)/1000:0;
+  const sensed=c.accuracy<=22&&c.speed>=.65&&c.speed<12&&Number.isFinite(c.heading)&&c.heading>=0&&c.heading<360;
+  const derived=anchor&&elapsed>0&&elapsed<=28&&moved>=Math.max(8,c.accuracy*1.5,anchor.acc*1.5)&&moved/elapsed>=.6&&moved/elapsed<9&&(c.speed==null||c.speed>=.5);
+  if(!anchor||elapsed>28||sensed||derived||c.speed===0||moved>100)gps.anchor={p,t:timestamp,acc:c.accuracy};
+  if(init||travel>100)gps.heading=null;
   gps.moving=!!(sensed||derived);
-  const dir=sensed?c.heading:derived?bearing(old,p):match.dir;
-  if(init||travel>100||!gps.moving||!gps.sensed)gps.heading=dir;
-  else if(Math.abs(delta(dir,gps.heading))>6)gps.heading+=delta(dir,gps.heading)*.52;
-  gps.sensed=gps.moving;gps.heading=(gps.heading+360)%360;gps.stamp=timestamp;gps.accuracy=c.accuracy;
+  if(gps.moving){
+    const dir=sensed?c.heading:bearing(anchor.p,p);
+    const turn=delta(dir,gps.heading);
+    if(gps.heading===null||Math.abs(turn)>7)gps.heading=(dir+360)%360;
+    else if(Math.abs(turn)>4)gps.heading=(gps.heading+turn*.76+360)%360;
+  }
+  gps.stamp=timestamp;gps.accuracy=c.accuracy;
   if(!old||travel>Math.max(2,Math.min(7,c.accuracy*.4))){state.me=p;gps.match=match}
   gps.zone=nearestZone(state.me).name;
   gps.reason=gps.match.gap>40?'예상 경로 밖이에요.':!gps.match.next?'예상 경로의 끝 부근이에요.':'';
@@ -1337,7 +1486,8 @@ function receivePosition({coords:c,timestamp}){
   }
 }
 function startLocate(){
-  gps.manual=false;state.manual=false;gps.follow=true;
+  try{sessionStorage.removeItem(trackingOptOut)}catch{}
+  freePan=false;gps.manual=false;state.manual=false;gps.follow=true;
   if(state.watching&&state.me&&Date.now()-gps.stamp<30000){
     state.zone=gps.zone;render();syncNav();
     if(map&&!listing)gps.match.gap>40?fitCourse():focusOn(state.me,17);
@@ -1349,11 +1499,13 @@ function startLocate(){
   state.watching=true;gps.reason='현재 위치를 찾고 있어요.';syncNav();
   gps.watch=navigator.geolocation.watchPosition(p=>{if(seq===watchSeq)receivePosition(p)},e=>{
     if(seq!==watchSeq)return;
-    if(e.code===1){stopGPS('구간 기준으로 보여드려요.');toast('위치 권한을 허용하면 가까운 곳을 찾아드려요')}
+    if(e.code===1){stopGPS('구간 기준으로 보여드려요.');if(!listing&&!gps.manual&&!state.selected){freePan=true;syncNav()}toast('위치 권한을 허용하면 가까운 곳을 찾아드려요')}
     else loseFix('현재 위치를 찾지 못했어요.');
   },{enableHighAccuracy:true,maximumAge:0,timeout:12000});
 }
-$('stopGPS').onclick=()=>stopGPS();
+const trackingOptOut='map-1223-tracking-paused';
+function trackingPaused(){try{return sessionStorage.getItem(trackingOptOut)==='yes'}catch{return false}}
+$('stopGPS').onclick=()=>{try{sessionStorage.setItem(trackingOptOut,'yes')}catch{} stopGPS()};
 function expireGPS(){
   if(state.me&&Date.now()-gps.stamp>30000)loseFix('위치 정보가 오래됐어요.');
 }
@@ -1747,6 +1899,7 @@ async function initMap() {
   L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
 
   function useRaster() {
+    needRaster=true;if(state.me||freePan)syncNav();
     if (baseLayer) { try { map.removeLayer(baseLayer); } catch (e) {} }
     baseLayer = L.tileLayer('https://tiles.osm.kr/hot/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
   }
@@ -1772,6 +1925,7 @@ async function initMap() {
         const tf = l.layout && l.layout['text-field'];
         if (tf && JSON.stringify(tf).includes('name')) l.layout['text-field'] = ['coalesce', ['get', 'name:ko'], ['get', 'name']];
       }
+      walkStyle=structuredClone(style);if(state.me||freePan)syncNav();
       baseLayer = L.maplibreGL({ style, attribution: '&copy; OpenStreetMap, OpenFreeMap' }).addTo(map);
       const gl = baseLayer.getMaplibreMap();
       let ok = false;
@@ -1812,7 +1966,7 @@ goZone(state.zone, false);
 initMap();
 refresh();
 navigator.permissions?.query({name:'geolocation'}).then(p=>{
-  if(p.state==='granted'&&!watchSeq&&!state.manual&&!listing&&!state.selected)startLocate();
+  if(p.state==='granted'&&!trackingPaused()&&!watchSeq&&!state.manual&&!listing&&!state.selected)startLocate();
 }).catch(()=>{});
 setInterval(refresh, CONFIG.refreshSec * 1000);
 // Keep expiry independent of network refresh, including after background suspension.
