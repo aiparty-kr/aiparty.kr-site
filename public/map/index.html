@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내일 | 2026년 12월 23일 신촌·여의도 집회정보 알림이</title>
+<meta name="description" content="내일이 만든 12월 23일 집회 지도에서 신촌부터 여의도까지 구간별 일정과 가까운 화장실, 편의점, 식당·카페를 확인하세요.">
+<link rel="canonical" href="https://naeil.me/map/">
+<meta property="og:url" content="https://naeil.me/map/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="내일">
+<meta property="og:title" content="내일 | 2026년 12월 23일 신촌·여의도 집회정보 알림이">
+<meta property="og:description" content="내일이 만든 12월 23일 집회 지도에서 신촌부터 여의도까지 구간별 일정과 가까운 화장실, 편의점, 식당·카페를 확인하세요.">
+<meta property="og:image" content="https://naeil.me/map/og-1223.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="내일 12월 23일 집회 지도. 오후 5시 신촌, 8시 행진, 9시 30분 여의도">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/map/vendor/leaflet.css">
+<link rel="stylesheet" href="/map/vendor/maplibre-gl.css">
+<style>
+  /* 색: 강조색 하나(--lime, 기본은 밝은 초록)와 그 위 글씨색(--on), 바탕은 흰색에 가까운 회색, 아이콘은 종류별 색 */
+  :root {
+    --lime:#C5F03C; --lime-d:#ACD923; --on:#17181A; --hl:#D2F986; --halo:rgba(180,245,46,.85); --ring:rgba(40,75,0,.4); --ni:#4C6B00; --bg:#FFFFFF; --pale:#F4F3EE; --pale2:#DCDCD8; --tint:#F0FBD8; --card:#FFFFFF;
+    --ink:#17181A; --t2:#57595D; --t3:#57595D; --line:rgba(20,20,20,.08); --mute:#F4F3EE;
+    --c-coffee:#163300; --c-toilet:#004DE0; --c-cvs:#00673F; --c-food:#BE381E; --c-warn:#F59E0B; --c-red:#E5484D; --c-me:#004DE0;
+    --sheet:50vh;
+  }
+  /* 다른 색 안: CONFIG.theme 을 'yellow' 나 'blue' 로 바꾸면 적용된다 */
+  :root[data-theme="yellow"] { --lime:#FEE500; --lime-d:#F0D800; --on:#191919; --hl:#FEE500; --halo:rgba(254,229,0,.8); --ring:rgba(60,30,30,.3); --ni:#A88600; --tint:#FFF9CC; --c-coffee:#3C1E1E; }
+  :root[data-theme="blue"] { --lime:#3182F6; --lime-d:#1B64DA; --on:#FFFFFF; --hl:#C9E2FF; --halo:rgba(49,130,246,.35); --ring:rgba(27,100,218,.5); --ni:#3182F6; --tint:#E8F3FF; --c-coffee:#FFFFFF; --c-toilet:#8B5CF6; --c-me:#F04452; }
+  :root[data-theme="blue"] .ic.toilet { background:#EDE7FF; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; }
+  body { font-family:"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color:var(--ink); background:var(--bg); -webkit-text-size-adjust:100%; letter-spacing:-0.01em; }
+  button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; letter-spacing:inherit; }
+  svg { display:block; }
+  #map { position:fixed; inset:0; z-index:0; background:var(--bg); }
+
+  /* 상단 카드 */
+  #top { position:fixed; top:0; left:0; right:0; z-index:600; padding:calc(env(safe-area-inset-top) + 10px) 12px 0; pointer-events:none; }
+  .topcard { pointer-events:auto; background:var(--card); border-radius:20px; box-shadow:0 2px 14px rgba(20,24,32,.12); padding:14px 14px 12px; max-width:560px; margin:0 auto; }
+  .topcard h1 { font-size:19px; font-weight:700; letter-spacing:-0.03em; padding:0 4px; display:flex; align-items:center; gap:8px; }
+  .seg { margin-top:10px; background:var(--pale); border-radius:12px; padding:3px; display:flex; }
+  .seg button { flex:1; height:46px; border-radius:10px; font-size:15px; font-weight:600; color:var(--t2); transition:background .15s; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.2; }
+  .seg button span { font-size:13px; font-weight:500; color:var(--t2); margin-top:1px; }
+  .seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(20,24,32,.14); }
+  .seg button.on span { color:var(--t2); }
+
+  /* 내 위치 버튼 */
+  #locFab { position:fixed; right:14px; bottom:calc(var(--sheet) + 14px); z-index:650; width:48px; height:48px; border-radius:50%; background:var(--card); color:var(--t2); box-shadow:0 2px 10px rgba(20,24,32,.2); display:flex; align-items:center; justify-content:center; transition:bottom .28s cubic-bezier(.2,.8,.2,1); }
+  #locFab.on { background:var(--lime); color:var(--on); }
+
+  /* 시트 */
+  #sheet { position:fixed; left:0; right:0; bottom:0; z-index:700; background:var(--bg); border-radius:24px 24px 0 0; box-shadow:0 -4px 20px rgba(20,24,32,.14); will-change:transform; max-width:560px; margin:0 auto; }
+  .grab { height:30px; display:flex; align-items:center; justify-content:center; touch-action:none; cursor:grab; }
+  .grab i { width:40px; height:4px; border-radius:2px; background:var(--pale2); }
+  #sheetBody { overflow-y:auto; padding:0 20px 32px; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+  .notice { background:var(--tint); border-radius:16px; padding:13px 14px; display:flex; gap:10px; align-items:flex-start; }
+  .notice .ni { color:var(--ni); flex:0 0 auto; margin-top:1px; }
+  .notice b { word-break:keep-all; text-wrap:balance; display:block; font-size:15px; font-weight:600; line-height:1.4; }
+  .notice p { font-size:13px; color:var(--t2); margin-top:2px; line-height:1.4; }
+  .notice.soon { background:#FFEFD2; } .notice.soon .ni { color:var(--c-warn); } .notice.soon p { color:#9A5B00; font-weight:600; }
+  .notice.over { background:var(--mute); } .notice.over .ni { color:var(--t3); }
+  .sec { font-size:18px; font-weight:700; letter-spacing:-0.02em; margin:24px 0 4px; display:flex; justify-content:space-between; align-items:baseline; }
+  .sec .cnt { font-size:13px; font-weight:500; color:var(--t2); text-align:right; line-height:1.4; }
+  :focus-visible { outline:3px solid #2459aa; outline-offset:-3px; }
+  .cm-label { display:block; margin-top:12px; font-size:14px; font-weight:600; }
+  #cmSend:disabled { opacity:.55; cursor:default; }
+  .sec .txtbtn { font-size:14px; font-weight:700; color:var(--ink); background:linear-gradient(transparent 52%, var(--hl) 52%); padding:0 2px; }
+  .nearcard { background:var(--card); border-radius:18px; padding:4px 14px; margin-top:8px; box-shadow:0 1px 6px rgba(20,24,32,.07); }
+  .nearnote { font-size:13px; color:var(--t2); margin-top:8px; line-height:1.45; }
+  .row { display:flex; align-items:center; gap:12px; padding:12px 0; width:100%; text-align:left; cursor:pointer; }
+  .row .ic { width:40px; height:40px; border-radius:50%; flex:0 0 40px; display:flex; align-items:center; justify-content:center; }
+  .ic.coffee { background:var(--lime); color:var(--c-coffee); } .ic.toilet { background:#E2EDFF; color:var(--c-toilet); } .ic.cvs { background:#DBF5E8; color:var(--c-cvs); } .ic.food { background:#FFE5DE; color:var(--c-food); }
+  .row.off .ic { background:var(--mute); color:#B4B7BF; }
+  .row .tx { flex:1; min-width:0; }
+  .row .lb, .row .nm { display:block; }
+  .row .lb { font-size:12px; font-weight:600; color:var(--t3); margin-bottom:1px; }
+  .row .nm { font-size:16px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row.off .nm { color:var(--t3); }
+  .row .sb { margin-top:4px; font-size:13px; color:var(--t2); display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .row .rt { text-align:right; flex:0 0 auto; }
+  .row .rt b { font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .row.off .rt b { color:var(--t3); }
+  .row .rt small { display:block; font-size:12px; color:var(--t3); margin-top:1px; }
+  .row .chev { color:#C7C9D0; flex:0 0 auto; margin-left:-4px; }
+  /* 배지: blue=받을 수 있음, green=열려 있음, yellow=확인 필요, red=마감 임박 (클래스 이름은 역할 표시용) */
+  .badge { font-size:12px; font-weight:600; padding:2px 7px; border-radius:6px; background:var(--mute); color:var(--t2); white-space:nowrap; }
+  .badge.blue { background:var(--lime); color:var(--on); } .badge.green { background:#DBF5E8; color:#0B7A4B; }
+  .badge.key { background:#fff; color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--lime-d); }
+  .badge.yellow { background:#FFEFD2; color:#9A5B00; } .badge.red { background:#FFE3E3; color:#C4343A; }
+  .cta { width:100%; height:54px; border-radius:16px; background:var(--lime); color:var(--on); font-size:17px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; }
+  .cta:active { background:var(--lime-d); }
+  .btn2 { flex:1; height:48px; border-radius:14px; background:var(--mute); color:var(--ink); font-size:15px; font-weight:600; }
+  .btn2.blue { background:var(--pale); color:var(--ink); }
+  .btn2[disabled] { opacity:.45; cursor:default; }
+  .more { width:100%; height:44px; border-radius:12px; background:var(--pale); color:var(--t2); font-size:14px; font-weight:600; margin-top:4px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:18px -20px 0; padding:0 20px 2px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { flex:0 0 auto; height:38px; padding:0 14px 0 11px; border-radius:19px; border:1px solid var(--pale2); background:var(--card); font-size:14px; font-weight:600; color:var(--t2); display:flex; align-items:center; gap:6px; }
+  .chip b { font-weight:700; }
+  .chip[data-layer="coffee"] svg { color:var(--c-coffee); } .chip[data-layer="toilet"] svg { color:var(--c-toilet); } .chip[data-layer="cvs"] svg { color:var(--c-cvs); } .chip[data-layer="food"] svg { color:var(--c-food); }
+  .chip.on { background:var(--lime); border-color:var(--lime); color:var(--on); }
+  .chip.on[data-layer] svg { color:var(--on); }
+  .empty { font-size:14px; color:var(--t2); padding:10px 0 4px; line-height:1.5; }
+  a.link { color:var(--ink); font-weight:700; text-decoration:none; background:linear-gradient(transparent 52%, var(--hl) 52%); }
+  footer { margin-top:28px; padding-top:18px; border-top:1px solid var(--line); font-size:12px; color:var(--t3); line-height:1.65; }
+  footer .maker { font-size:14px; color:var(--ink); font-weight:600; margin-bottom:8px; }
+
+  /* 상세 시트 */
+  #dismiss { position:fixed; inset:0; z-index:799; }
+  #detail { position:fixed; left:0; right:0; bottom:0; z-index:800; background:var(--bg); border-radius:24px 24px 0 0; box-shadow:0 -6px 28px rgba(20,24,32,.22); padding:22px 20px calc(env(safe-area-inset-bottom) + 18px); transform:translateY(105%); transition:transform .26s cubic-bezier(.2,.8,.2,1); max-height:74vh; overflow-y:auto; max-width:560px; margin:0 auto; }
+  #detail.open { transform:none; }
+  .d-close { position:absolute; right:14px; top:14px; width:34px; height:34px; border-radius:50%; background:var(--pale); color:var(--t2); display:flex; align-items:center; justify-content:center; }
+  .d-cat { display:inline-block; font-size:12px; font-weight:700; color:var(--t2); background:var(--pale); padding:3px 8px; border-radius:6px; }
+  .d-name { font-size:22px; font-weight:700; letter-spacing:-0.03em; margin:8px 40px 8px 0; line-height:1.3; }
+  .d-badges { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .d-note { background:#FFEFD2; border-radius:12px; padding:10px 12px; font-size:14px; color:#7A4A00; margin-bottom:8px; }
+  .kv { display:flex; justify-content:space-between; gap:16px; padding:9px 0; font-size:15px; }
+  .kv span:first-child { color:var(--t2); flex:0 0 auto; }
+  .kv span:last-child { font-weight:600; text-align:right; }
+  .d-rep { display:flex; gap:8px; margin:12px 0 4px; }
+  .d-act { margin-top:14px; }
+
+  /* 현장 제보 */
+  .cmt { margin-top:6px; display:flex; align-items:center; gap:5px; font-size:13px; font-weight:600; color:var(--ink); min-width:0; }
+  .cmt svg { flex:0 0 auto; color:var(--c-food); }
+  .cmt span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:linear-gradient(transparent 55%, var(--hl) 55%); padding:0 1px; }
+  .cmt small { color:var(--t3); font-weight:500; flex:0 0 auto; }
+  .cm { margin-top:14px; padding-top:16px; border-top:1px solid var(--line); }
+  .cm-h { font-size:16px; font-weight:700; display:flex; justify-content:space-between; align-items:baseline; }
+  .cm-h small { font-size:12px; color:var(--t3); font-weight:500; }
+  .cm-i { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; background:var(--card); border-radius:12px; margin-top:6px; font-size:14px; box-shadow:0 1px 4px rgba(20,24,32,.06); }
+  .cm-i span { font-weight:600; }
+  .cm-i em { font-style:normal; font-size:11px; color:var(--t3); margin-left:6px; font-weight:500; }
+  .cm-i small { color:var(--t3); flex:0 0 auto; font-size:12px; }
+  .cm-empty { font-size:13px; color:var(--t3); margin-top:8px; }
+  .cm-presets { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .pchip { height:36px; padding:0 13px; border-radius:18px; background:var(--card); border:1px solid var(--pale2); color:var(--ink); font-size:14px; font-weight:600; }
+  .pchip:active { background:var(--lime); border-color:var(--lime); color:var(--on); }
+  .pchip[disabled] { opacity:.45; cursor:default; }
+  .cm-free { display:flex; gap:6px; margin-top:8px; }
+  .cm-free input { flex:1; min-width:0; height:44px; border-radius:12px; border:1px solid var(--pale2); padding:0 12px; font:inherit; font-size:16px; outline:none; background:var(--card); color:var(--ink); }
+  .cm-free input:focus { border-color:var(--lime-d); box-shadow:0 0 0 3px var(--tint); }
+  .cm-free button { height:44px; padding:0 16px; border-radius:12px; background:var(--lime); color:var(--on); font-weight:700; font-size:15px; flex:0 0 auto; }
+  .cm-free button[disabled], .cm-free input[disabled] { opacity:.45; }
+  .cm-note { font-size:12px; color:var(--t3); margin-top:6px; }
+  .cdot { position:absolute; right:-4px; top:-4px; width:12px; height:12px; border-radius:50%; background:var(--c-red); border:2px solid #fff; }
+
+  /* 지도 핀: 강조색은 선결제 커피에만 쓴다 */
+  .mk { position:relative; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; border:2.5px solid #fff; box-shadow:0 2px 6px rgba(20,24,32,.28); transition:transform .15s; width:100%; height:100%; }
+  .mk.coffee { background:var(--lime); color:var(--c-coffee); box-shadow:0 0 0 1.5px var(--ring), 0 3px 8px rgba(20,24,32,.3); }
+  .mk.toilet { background:var(--c-toilet); }
+  .mk.toilet.unk { background:#fff; color:var(--c-toilet); border:2px solid var(--c-toilet); }
+  .mk.cvs { background:var(--c-cvs); }
+  .mk.cvs.unk { background:#fff; color:var(--c-cvs); border:2px solid var(--c-cvs); }
+  .mk.food { background:var(--c-food); }
+  .mk.check { background:var(--c-warn); color:#fff; box-shadow:0 2px 6px rgba(20,24,32,.28); }
+  .mk.off { background:#E8E9EC; color:#AEB1B9; border:2px solid #fff; box-shadow:0 1px 3px rgba(20,24,32,.18); }
+  .mk.sel { transform:scale(1.28); box-shadow:0 0 0 6px var(--halo), 0 2px 8px rgba(20,24,32,.35); }
+  .venue { position:absolute; transform:translate(-50%,-150%); background:var(--lime); color:var(--on); font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; box-shadow:0 2px 8px rgba(20,24,32,.25); white-space:nowrap; }
+  .me { width:20px; height:20px; border-radius:50%; background:var(--c-me); border:3px solid #fff; animation:pulse 2s infinite; }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(63,134,245,.5); } 70% { box-shadow:0 0 0 16px rgba(63,134,245,0); } 100% { box-shadow:0 0 0 0 rgba(63,134,245,0); } }
+  .leaflet-top.leaflet-right { top:calc(env(safe-area-inset-top) + 130px); }
+  .leaflet-control-attribution { font-size:10px; background:rgba(255,255,255,.75) !important; border-radius:6px; margin-right:8px !important; }
+  body[data-snap="full"] #locFab { opacity:0; pointer-events:none; }
+  body[data-snap="full"] #toast { bottom:28px; }
+  #toast { position:fixed; left:50%; bottom:calc(var(--sheet) + 16px); transform:translateX(-50%); background:rgba(40,42,48,.94); color:#fff; padding:11px 16px; border-radius:14px; font-size:14px; font-weight:500; z-index:900; display:none; max-width:86vw; text-align:center; }
+  :root { --ink:#1c1c20; --bg:#fbfbfd; --pale:#ebebf0; --t2:#51515a; --t3:#686870; --blue:#0664d8; --c-toilet:#0664d8; --c-cvs:#167357; --lime:#1c1c20; --on:white; --lime-d:#383840; }
+  body { display:flex; flex-direction:column; align-items:center; letter-spacing:-.03em; word-break:keep-all; overflow-wrap:anywhere; overflow-y:auto; font-variant-numeric:tabular-nums; }
+  #home,#top { font-family:-apple-system,system-ui,"SF Pro Display","Apple SD Gothic Neo","Noto Sans KR","Pretendard Variable",Arial,sans-serif; letter-spacing:-.48px; }
+  #top { position:relative; width:min(90%,1110px); display:flex; align-items:center; gap:16px; pointer-events:auto; padding:env(safe-area-inset-top) 0 0; flex:none; height:calc(64px + env(safe-area-inset-top)); z-index:750; }
+  #top button { min-height:44px; font-weight:550; font-size:15px; }
+  #top #brand { margin-right:auto; font-size:16px; font-weight:660; letter-spacing:-.045em; }
+  #top #locFab { position:static; color:var(--blue); box-shadow:none; background:none; width:auto; border-radius:0; }
+  #top #schedule { color:var(--t2); font-size:14px; }
+  #calendar { position:absolute; top:100%; right:0; width:min(100%,400px); padding:12px; border-radius:16px; background:white; box-shadow:0 8px 24px #0002; }
+  .seg { margin:0; }
+  .seg button span { font-family:"Pretendard Variable",sans-serif; }
+  #calendar .seg button { min-width:0; }
+  #calendar .seg button span { font-size:13px; }
+  #detail:not(.open) { box-shadow:none; }
+  #calendar .seg button { letter-spacing:-.03em; }
+  .links { flex-wrap:wrap; }
+  .seg button.on { background:var(--ink); color:white; }
+  .seg button.on span { color:white; }
+  #message { padding:12px 4px 4px; line-height:1.5; font-size:15px; }
+  #map { position:relative; flex:1 0 160px; width:min(90%,680px); max-height:44dvh; margin:auto 0 0; border-radius:24px; }
+  .venue { background:var(--ink); color:white; transform:translate(-50%,12px); font:600 14px "Pretendard Variable",sans-serif; padding:6px 12px; }
+  .venue:before { content:""; position:absolute; left:50%; top:-12px; width:8px; height:8px; border-radius:50%; transform:translate(-50%,-50%); background:var(--ink); border:2px solid white; }
+  .me { animation:none; }
+  .mk.sel { transform:none; box-shadow:0 0 0 3px #1c1c20; }
+  .mk.coffee { color:white; }
+  .mk.off { color:#57595d; }
+  .badge.blue { color:var(--ink); background:none; }
+  .row:hover,.pchip:hover { background:#f1f1f5; }
+  @media(prefers-reduced-motion:reduce) { #detail,.mk,.seg button { transition:none; } }
+  #home { padding:36px 0 max(32px,env(safe-area-inset-bottom)); text-align:center; width:min(90%,480px); margin:0 0 auto; }
+  h1 { font-size:clamp(32px,10vw,64px); font-weight:730; letter-spacing:-.063em; line-height:1.11; }
+  #guide { color:var(--t3); font-size:16px; line-height:1.53; margin:18px auto 28px; text-wrap:balance; max-width:320px; }
+  .quick,.links { display:flex; justify-content:center; gap:10px; }
+  .quick button,.cta { width:156px; min-height:54px; border-radius:99px; background:var(--ink); color:white; font-weight:600; font-size:16px; }
+  .quick #cvs { background:var(--pale); color:var(--ink); }
+  .links { gap:20px; margin-top:8px; }
+  .links button,#back { color:var(--blue); font-size:15px; min-height:44px; font-weight:550; }
+  .links button:after { content:" ›"; }
+  #sheet,.listing #home { display:none; }
+  .listing #sheet { display:flex; position:static; flex-direction:column; width:min(100%,680px); flex:1 0 300px; min-height:0; overflow:hidden; border-radius:0; box-shadow:none; }
+  .basis { font-size:14px; line-height:1.5; color:var(--t3); margin-top:12px; }
+  .leaflet-marker-icon[hidden] { display:none; }
+  .listing #map { flex:none; height:24dvh; margin:0; border-radius:16px; }
+  .listHead { padding:8px 5% 0; display:flex; align-items:center; justify-content:space-between; }
+  .listHead h2 { font-size:24px; letter-spacing:-.045em; }
+  #sheetBody { padding-inline:5%; }
+  .chips { margin:4px 0 0; padding:0; gap:6px; }
+  .chip { flex:1 0 auto; height:44px; justify-content:center; padding:0 8px; gap:4px; }
+  .chip svg,.row .ic { display:none; }
+  .chip.on { color:var(--blue); background:#eaf2ff; border-color:transparent; }
+  .row + .row { border-top:1px solid var(--line); }
+  .sec { align-items:center; }
+  .row .nm,.row .rt b,.sec { font-weight:600; }
+  .badge,.badge.key,.badge.green { padding:0; box-shadow:none; background:none; color:var(--t2); font-size:13px; font-weight:400; }
+  .row .sb:empty { display:none; }
+  .row .sb { gap:8px; line-height:1.5; }
+  #dismiss { background:#1c1c2033; }
+  #detail { max-height:84dvh; padding:24px 5%; }
+  .d-close { width:44px; height:44px; }
+  .d-cat { padding:0; background:none; font-size:14px; font-weight:500; }
+  .d-name { font-size:26px; letter-spacing:-.045em; }
+  .cta { width:100%; }
+  .pchip { height:44px; font-weight:500; }
+  .cm-free input:focus { outline:2px solid var(--blue); }
+  #toast { bottom:20px; width:max-content; }
+  @media(min-width:900px) {
+    #top { height:76px; }
+    #top #brand { font-size:18px; }
+    #map { max-height:36dvh; }
+    #guide { font-size:20px; max-width:400px; }
+    .quick button { width:172px; font-size:17px; }
+    #detail { padding:28px; }
+    .listing #map { position:fixed; inset:76px 4% 32px auto; height:auto; max-height:none; width:calc(92% - 420px); }
+    .listing #sheet { width:400px; margin-left:4%; margin-right:auto; }
+  }
+  @media(max-height:680px) {
+    #top { height:52px; }
+    #home { padding:20px 0 12px; }
+    #guide { margin:12px auto 16px; font-size:15px; }
+    h1 { font-size:32px; }
+    .quick button { min-height:48px; }
+  }
+  #course { width:min(90%,680px); display:flex; justify-content:space-between; align-items:center; padding:12px 4px 0; gap:8px; flex:none; }
+  #course strong,#course small { display:block; line-height:1.45; }
+  #course strong { font-size:15px; font-weight:650; }
+  #course small { font-size:13px; color:var(--t3); }
+  #scope { min-height:44px; padding:0 16px; border-radius:24px; font-weight:600; font-size:14px; background:#ebebf0; white-space:nowrap; }
+  #scope:hover { background:#dfdfe6; }
+  #home { padding-top:24px; }
+  .courseTag { display:flex; align-items:center; position:absolute; width:max-content; gap:6px; transform:translateY(-50%); pointer-events:none; font:650 13px "Pretendard Variable",sans-serif; letter-spacing:-.02em; }
+  .courseTag.start { right:-8px; }
+  .courseTag.finish { left:-8px; }
+  .courseTag span { padding:6px 10px; color:white; background:#1c1c20; border-radius:16px; box-shadow:0 1px 4px #0002; }
+  .courseTag i { width:16px; height:16px; border:3px solid white; border-radius:50%; background:#027b52; box-shadow:0 0 0 1.5px #03583e; }
+  .finish i { border-radius:3px; background:#1c1c20; box-shadow:0 0 0 1.5px #1c1c20; }
+  .courseTag.bridge { left:12px; }
+  .courseTag.bridge span { color:#1c1c20; background:#fff; }
+  .courseArrow svg { overflow:visible; }
+  #map .leaflet-control-attribution { margin:0 10px 4px 0; }
+  #map .leaflet-control-zoom { border:none; margin:12px; box-shadow:0 1px 5px #0002; border-radius:12px; overflow:hidden; }
+  #map .leaflet-control-zoom a { width:36px; height:36px; line-height:36px; color:#333; font-weight:400; }
+  @media(max-width:899px) {
+    .listing #course { padding-top:4px; }
+    .listing #map { height:30dvh; }
+    .listing #sheet { flex-basis:220px; }
+  }
+  @media(min-width:900px) {
+    .listing #course { position:fixed; right:4%; width:calc(92% - 420px); bottom:20px; }
+    .listing #map { bottom:80px; }
+  }
+  @media(max-height:680px) {
+    #home { padding-top:12px; }
+    #course { padding-top:4px; }
+    #guide { margin:8px auto 12px; }
+    .courseTag { font-size:12px; }
+    .courseTag span { padding:4px 8px; }
+    #scope { padding:0 12px; }
+  }
+  #map .leaflet-top.leaflet-right { top:0; }
+  #map .routeLabel,#map .courseArrow { pointer-events:none; }
+  #map .pointOnly span { display:none; }
+</style>
+</head>
+<body>
+<header id="top">
+  <button id="brand">내일 집회 지도</button>
+  <button id="locFab">내 위치</button>
+  <button id="schedule" aria-expanded="false" aria-controls="calendar">집회 일정</button>
+  <div id="calendar" hidden>
+    <div class="seg">
+      <button data-zone="신촌">신촌<span>17:00~20:00</span></button>
+      <button data-zone="행진">행진<span>20:00~21:30</span></button>
+      <button data-zone="여의도">여의도<span>21:30~23:00</span></button>
+    </div>
+    <p id="message"></p>
+  </div>
+</header>
+<div id="map" aria-label="신촌 연세로에서 서강대교를 지나 여의도 국회 앞까지 예상 행진 경로"></div>
+<div id="course">
+  <div><strong>예상 행진 경로 · 약 3.9km</strong><small>현장 안내를 우선해 주세요.</small></div>
+  <button id="scope" aria-controls="map">주변 보기</button>
+</div>
+<main id="home">
+  <h1 id="question"></h1>
+  <p id="guide"></p>
+  <div class="quick"><button id="toilet">화장실</button><button id="cvs">편의점</button></div>
+  <div class="links"><button id="food">식당·카페</button><button id="coffee">선결제 커피</button><button id="browse">전체 목록</button></div>
+</main>
+<section id="sheet">
+  <div class="listHead"><h2 id="listTitle"></h2><button id="back">지도 보기</button></div>
+  <div id="sheetBody"></div>
+</section>
+<div id="dismiss" hidden></div>
+<section id="detail" role="dialog" aria-modal="true" aria-labelledby="detailName" inert></section>
+<div id="toast"></div>
+
+<script src="/map/vendor/leaflet.js"></script>
+<script src="/map/vendor/maplibre-gl.js"></script>
+<script src="/map/vendor/leaflet-maplibre-gl.js"></script>
+<script>
+if (!window.L) { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;left:16px;right:16px;top:140px;padding:20px;border-radius:16px;background:#fff;font-size:16px;line-height:1.5;z-index:9999">지도를 불러오지 못했어요. 화면을 새로고침해 주세요.</div>'); throw new Error('leaflet missing'); }
+/* ===== 설정: 여기만 고치면 된다 ===== */
+const CONFIG = {
+  storesCsv:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRi6gobjEcWVaNRX0jm_TMy5pM-diZCRzNowQ4qwsbD7xYqFf2jc359c2YD7U1Vi-XRoYh1LlHSMzlb/pub?gid=0&single=true&output=csv',   // 구글 시트 "매장" 탭(웹에 게시, CSV)
+  toiletsCsv: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRi6gobjEcWVaNRX0jm_TMy5pM-diZCRzNowQ4qwsbD7xYqFf2jc359c2YD7U1Vi-XRoYh1LlHSMzlb/pub?gid=573597489&single=true&output=csv',   // "화장실" 탭
+  placesCsv:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRi6gobjEcWVaNRX0jm_TMy5pM-diZCRzNowQ4qwsbD7xYqFf2jc359c2YD7U1Vi-XRoYh1LlHSMzlb/pub?gid=2077952134&single=true&output=csv',   // "주변가게" 탭
+  reportEndpoint: 'https://script.google.com/macros/s/AKfycbw9SSHpCsN8B1umEvQDbaLMOO6QZEGVUwwOOJQAZXb0h9EbnyynXcQbZNQVa87PXEyV/exec', // 소진 제보를 받는 Apps Script 웹앱 주소. 비우면 제보 버튼이 숨겨진다
+  submitFormUrl: '',             // 선결제 제보 구글폼 주소. 비우면 링크가 숨겨진다
+  makerName: '내일',
+  makerUrl: '',                  // 인스타그램 주소. 비우면 이름만 보인다
+  coffee: 'auto',                // 선결제 커피 기능. 'auto'는 시트 매장 탭에 매장이 있을 때만 보인다. true는 항상, false는 항상 숨김
+  pickupDeadline: '19:00',       // 선결제 수령 마감. 매장별 "수령종료" 칸이 있으면 그 값이 우선한다
+  deadlineSoonMin: 30,
+  reportCooldownMin: 10,
+  refreshSec: 60,
+  slowRefreshSec: 300,           // 화장실과 주변가게는 자주 안 바뀌니 5분에 한 번만 다시 받는다
+  eventDate: '2026-12-23',
+  theme: 'green',                // 색 안: 'green'(기본), 'yellow', 'blue'
+  listInitial: 5,                // 목록에서 처음 보여주는 개수
+  commentsCsv: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRi6gobjEcWVaNRX0jm_TMy5pM-diZCRzNowQ4qwsbD7xYqFf2jc359c2YD7U1Vi-XRoYh1LlHSMzlb/pub?gid=231835438&single=true&output=csv', // 구글 시트 "댓글공개" 탭(웹에 게시, CSV)
+  commentWindowMin: 180,         // 상세 화면에 보여주는 제보의 기간(분)
+  commentSnippetMin: 60,         // 목록과 핀에 표시하는 제보의 기간(분)
+  commentCooldownMin: 3,         // 같은 기기가 같은 곳에 다시 제보할 수 있는 간격(분)
+  freeText: true,                // 직접 쓰기 칸을 보여줄지
+  freeTextNeedsApproval: true,   // 직접 쓴 글은 운영진 확인 뒤 공개(시트 설정 탭과 맞춘다)
+  walkMPerMin: 67,               // 걷는 속도(분당 m). 직선거리 기준 어림
+};
+const ZONES = {
+  '신촌':  { center: [37.55759, 126.93690], zoom: 16, venue: '연세로 출발', from: '연세로' },
+  '행진':  { center: [37.54749, 126.93203], zoom: 16, venue: '', from: '광흥창역' },
+  '여의도': { center: [37.52920, 126.91700], zoom: 16, venue: '국회 앞 본집회', from: '국회 앞' },
+};
+const FALLBACK_TOILETS = [{"구역":"신촌","이름":"신촌역 개방화장실","위도":"37.55544008","경도":"126.93612044","주소":"서울 마포구 신촌로 지하 90","구분":"지하철역","개방시작":"05:00","개방종료":"24:00","성별분리":"","위치메모":"2호선 지하 1층 대합실, 5번 출구 옆 개찰구 밖 (05:00부터)","칸수":"남 5칸과 소변기 7개, 여 12칸","우선":"Y","확인여부":"미확인","확인시각":"","출처":"서울교통공사 역사공중화장실정보(공공데이터, 12/22 조회)"},{"구역":"신촌","이름":"현대백화점 신촌점 개방화장실","위도":"37.55607422","경도":"126.93583243","주소":"서울 서대문구 신촌로 83","구분":"개방화장실(민간)","개방시작":"10:30","개방종료":"20:30","성별분리":"","위치메모":"백화점 건물 안","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"신촌","이름":"k-스퀘어 신촌 개방화장실","위도":"37.55633315","경도":"126.93481251","주소":"서울 서대문구 신촌로 73","구분":"개방화장실(민간)","개방시작":"07:00","개방종료":"24:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"신촌","이름":"청년취업사관학교 서대문캠퍼스 개방화장실","위도":"37.55684153","경도":"126.93520252","주소":"서울 서대문구 연세로5나길 19","구분":"개방화장실(공공기관)","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"신촌","이름":"버거킹 연세로점 개방화장실","위도":"37.55788752","경도":"126.9367363","주소":"서울 서대문구 연세로 25","구분":"개방화장실(민간)","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 카카오맵 / 서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"신촌","이름":"맥도날드 연대점 개방화장실","위도":"37.55858217","경도":"126.93670741","주소":"서울 서대문구 연세로 33","구분":"개방화장실(민간)","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 카카오맵 / 서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"신촌","이름":"신촌문화발전소 개방화장실","위도":"37.55796298","경도":"126.93975467","주소":"서울 서대문구 연세로2나길 57","구분":"개방화장실(공공기관)","개방시작":"09:00","개방종료":"18:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"신촌","이름":"신촌동 주민센터 개방화장실","위도":"37.55781691","경도":"126.93954541","주소":"서울 서대문구 연세로2나길 47","구분":"개방화장실(공공기관)","개방시작":"09:00","개방종료":"18:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"신촌","이름":"신촌동 자치회관 개방화장실","위도":"37.55758176","경도":"126.93957615","주소":"서울 서대문구 연세로2나길 48","구분":"개방화장실(공공기관)","개방시작":"09:00","개방종료":"18:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"신촌","이름":"연대앞 개방화장실","위도":"37.55976663","경도":"126.93442244","주소":"서울 서대문구 성산로 426","구분":"공중화장실","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 카카오맵 / 서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"신촌","이름":"아남오피스텔 개방화장실","위도":"37.55619768","경도":"126.93927962","주소":"서울 서대문구 신촌로 121","구분":"개방화장실(민간)","개방시작":"06:00","개방종료":"24:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"신촌","이름":"르메이에르신촌3차 개방화장실","위도":"37.55648729","경도":"126.94003879","주소":"서울 서대문구 신촌로 127","구분":"개방화장실(민간)","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"여의도","이름":"국회의사당역 개방화장실","위도":"37.52806725","경도":"126.91788542","주소":"서울 영등포구 국회대로 지하 758","구분":"지하철역","개방시작":"05:00","개방종료":"24:00","성별분리":"","위치메모":"9호선 지하 2층, 2번 출구 방향 개찰구 밖 (05:00부터)","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 카카오맵 / 서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"여의도","이름":"여명주유소 개방화장실","위도":"37.52767968","경도":"126.91640269","주소":"서울 영등포구 국회대로62길 7","구분":"개방화장실(민간)","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"여의도","이름":"원정빌딩 개방화장실","위도":"37.52654972","경도":"126.91753638","주소":"서울 영등포구 국회대로62길 23","구분":"개방화장실(민간)","개방시작":"07:00","개방종료":"22:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"여의도","이름":"교육시설공제회관 개방화장실","위도":"37.52631917","경도":"126.91769615","주소":"서울 영등포구 국회대로62길 25","구분":"개방화장실(민간)","개방시작":"07:00","개방종료":"22:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"여의도","이름":"SK KH에너지 여의도주유소 개방화장실","위도":"37.53072056","경도":"126.92031154","주소":"서울 영등포구 국회대로 794","구분":"개방화장실(민간)","개방시작":"06:00","개방종료":"22:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회), 좌표 카카오맵"},{"구역":"여의도","이름":"1호 진달래 개방화장실","위도":"37.52680882","경도":"126.92228417","주소":"서울 영등포구 여의공원로 68","구분":"공원","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"여의도공원 안","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값) / 서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"여의도","이름":"여의도공원 화장실","위도":"37.52423105","경도":"126.92091575","주소":"서울 영등포구 여의도동 2","구분":"공원","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"여의도공원 안","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값)"},{"구역":"여의도","이름":"여의도한강공원 화장실","위도":"37.53431341","경도":"126.91849293","주소":"서울 영등포구 여의도동 82-10","구분":"공원","개방시작":"","개방종료":"","성별분리":"","위치메모":"국회 뒤편 한강공원","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"카카오맵"},{"구역":"여의도","이름":"여의도한강공원 화장실2","위도":"37.53482674","경도":"126.91558688","주소":"서울 영등포구 여의도동 81-8","구분":"공원","개방시작":"","개방종료":"","성별분리":"","위치메모":"국회 뒤편 한강공원, 국회주차장 옆","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"카카오맵"},{"구역":"여의도","이름":"GS칼텍스여의도주유소 개방화장실","위도":"37.53037439","경도":"126.92556026","주소":"서울 영등포구 은행로 64","구분":"개방화장실(민간)","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 카카오맵 / 서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"여의도","이름":"여의도공원 화장실 (공원 중앙 서쪽)","위도":"37.5259","경도":"126.92094","주소":"서울 영등포구 여의공원로 68","구분":"공원","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"여의도공원 안","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값)"},{"구역":"여의도","이름":"여의도공원 화장실 (자전거길 옆)","위도":"37.52478","경도":"126.91895","주소":"서울 영등포구 여의도동","구분":"공원","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"여의도공원 안","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값)"},{"구역":"여의도","이름":"여의도공원 화장실 (관리사무소 옆)","위도":"37.52805","경도":"126.9243","주소":"서울 영등포구 여의공원로 101","구분":"공원","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"여의도공원 안","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값)"},{"구역":"신촌","이름":"연세대 백양누리 화장실 (지하 1층)","위도":"37.56271","경도":"126.9371","주소":"서울 서대문구 연세로 50","구분":"대학 건물","개방시작":"","개방종료":"","성별분리":"","위치메모":"OSM 표기는 08:00~23:50, 확인 전","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"OpenStreetMap"},{"구역":"행진","이름":"서강대역 개방화장실","위도":"37.5528598","경도":"126.93480309","주소":"서울 마포구 서강로16길 8","구분":"지하철역","개방시작":"05:00","개방종료":"24:00","성별분리":"","위치메모":"경의중앙선 지하 1층, 1번 출구 방향 (05:00부터)","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 카카오맵 / 서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"행진","이름":"에스에스주유소 개방화장실","위도":"37.54983391","경도":"126.93259109","주소":"서울 마포구 서강로 76","구분":"개방화장실(민간)","개방시작":"06:00","개방종료":"24:00","성별분리":"","위치메모":"06:00부터","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 카카오맵 / 서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"행진","이름":"광흥창역 개방화장실","위도":"37.54782689","경도":"126.93173513","주소":"서울 마포구 독막로 지하 165","구분":"지하철역","개방시작":"05:00","개방종료":"24:00","성별분리":"","위치메모":"6호선 지하 2층 대합실 개찰구 밖, 1, 2, 5, 6번 출구 방향 (05:00부터). 서강대교 건너기 전 마지막 큰 화장실","칸수":"남 4칸과 소변기 4개, 여 8칸","우선":"Y","확인여부":"미확인","확인시각":"","출처":"서울교통공사 역사공중화장실정보(공공데이터, 12/22 조회)"},{"구역":"여의도","이름":"여의도공원 화장실 (공원 동쪽)","위도":"37.52617","경도":"126.92382","주소":"서울 영등포구 여의공원로 68","구분":"공원","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"여의도공원 안","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 OpenStreetMap"},{"구역":"여의도","이름":"여의도공원 화장실 (공원 북동쪽)","위도":"37.52772","경도":"126.92625","주소":"서울 영등포구 여의공원로 68","구분":"공원","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"여의도공원 안","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 OpenStreetMap"},{"구역":"여의도","이름":"여의도공원 화장실 (제1교육장 옆)","위도":"37.52324","경도":"126.91882","주소":"서울 영등포구 여의대로 14","구분":"공원","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"여의도공원 안","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 OpenStreetMap"},{"구역":"여의도","이름":"금산빌딩 개방화장실","위도":"37.52814544","경도":"126.91632751","주소":"서울 영등포구 국회대로 750","구분":"개방화장실(민간)","개방시작":"05:00","개방종료":"24:00","성별분리":"","위치메모":"국회 정문 건너편 건물 (05:00부터)","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 공공데이터 등록값), 좌표 카카오맵(건물)"},{"구역":"여의도","이름":"여의도한강공원 17호 화장실","위도":"37.53311988","경도":"126.92296551","주소":"서울 영등포구 여의서로 62","구분":"공원","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"서강대교 아래. 다리를 건너 내려오면 가장 먼저 나온다","칸수":"","우선":"Y","확인여부":"미확인","확인시각":"","출처":"팀 조사(12/21, 통상 24시간), 좌표 카카오맵"},{"구역":"신촌","이름":"창천근린공원 공중화장실","위도":"37.55802637","경도":"126.94044657","주소":"서울 서대문구 연세로2나길 66","구분":"공중화장실","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"신촌","이름":"적암빌딩 개방화장실","위도":"37.55574224","경도":"126.93997162","주소":"서울 마포구 신촌로 128","구분":"개방화장실(민간)","개방시작":"07:00","개방종료":"19:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"신촌","이름":"SK Broadband 개방화장실","위도":"37.55668707","경도":"126.94080699","주소":"서울 서대문구 신촌로 135","구분":"개방화장실(민간)","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"행진","이름":"거구장 개방화장실","위도":"37.55282395","경도":"126.93797993","주소":"서울 마포구 백범로 23","구분":"개방화장실(민간)","개방시작":"07:00","개방종료":"21:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"여의도","이름":"GS국회대로주유소 개방화장실","위도":"37.52798875","경도":"126.91602907","주소":"서울 영등포구 국회대로 746","구분":"개방화장실(민간)","개방시작":"06:00","개방종료":"22:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"행진","이름":"서강동 주민센터 개방화장실","위도":"37.54773014","경도":"126.93207416","주소":"서울 마포구 독막로 165","구분":"개방화장실(공공기관)","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"행진","이름":"마포소방서 개방화장실","위도":"37.54927321","경도":"126.9331874","주소":"서울 마포구 창전로 76","구분":"개방화장실(공공기관)","개방시작":"","개방종료":"24시간","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"},{"구역":"행진","이름":"신수동 주민센터 개방화장실","위도":"37.54683629","경도":"126.93453907","주소":"서울 마포구 신수로 58","구분":"개방화장실(공공기관)","개방시작":"09:00","개방종료":"18:00","성별분리":"","위치메모":"","칸수":"","우선":"","확인여부":"미확인","확인시각":"","출처":"서울시 공중화장실 위치정보(공공데이터, 12/22 조회)"}];
+const FALLBACK_PLACES = [{"구역":"신촌","분류":"편의점","이름":"CU 신촌연세로점","위도":"37.55806397","경도":"126.93647131","주소":"서울 서대문구 연세로7안길 8","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"이마트24 R연세로점","위도":"37.55827787","경도":"126.93715133","주소":"서울 서대문구 연세로 30","영업시작":"07:00","영업종료":"01:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"편의점","이름":"GS25 신촌으뜸점","위도":"37.55724654","경도":"126.93773392","주소":"서울 서대문구 명물길 12-6","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"세븐일레븐 신촌유플렉스점","위도":"37.55705105","경도":"126.93609643","주소":"서울 서대문구 연세로5가길 1","영업시작":"10:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"편의점","이름":"GS25 신촌사랑점","위도":"37.5568283","경도":"126.93740493","주소":"서울 서대문구 연세로2가길 19","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"세븐일레븐 연대점","위도":"37.55700507","경도":"126.93774317","주소":"서울 서대문구 연세로4길 12","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"GS25 연대2점","위도":"37.55857933","경도":"126.93645729","주소":"서울 서대문구 연세로9길 8","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"GS25 신촌점","위도":"37.55631957","경도":"126.93634943","주소":"서울 서대문구 신촌로 87-18","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"세븐일레븐 신촌명물점","위도":"37.55847584","경도":"126.93839499","주소":"서울 서대문구 명물길 37","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"세븐일레븐 신촌창천점","위도":"37.5580003","경도":"126.93875302","주소":"서울 서대문구 연세로4길 41","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"GS25 신촌창천점","위도":"37.55888926","경도":"126.93813207","주소":"서울 서대문구 연세로12길 20","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"GS25 신촌연세점","위도":"37.55901511","경도":"126.93589216","주소":"서울 서대문구 연세로11길 16","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"GS25 신촌그린점","위도":"37.55803065","경도":"126.93485517","주소":"서울 서대문구 연세로7길 34-5","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"CU 창천점","위도":"37.55700612","경도":"126.93467838","주소":"서울 서대문구 연세로5나길 30-2","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"GS25 신촌파크점","위도":"37.55615045","경도":"126.93855308","주소":"서울 서대문구 연세로2길 30","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"CU 뉴신촌역점","위도":"37.55579429","경도":"126.9380407","주소":"서울 서대문구 신촌로 109","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"CU 신촌제일점","위도":"37.55894235","경도":"126.93465065","주소":"서울 서대문구 연세로11길 39","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"편의점","이름":"세븐일레븐 신촌3호점","위도":"37.55671848","경도":"126.93427912","주소":"서울 서대문구 연세로5다길 22-3","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"CU 신촌대로점","위도":"37.55525337","경도":"126.93575052","주소":"서울 마포구 신촌로 92","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"GS25 신촌명물길점","위도":"37.55892069","경도":"126.93966448","주소":"서울 서대문구 명물길 62","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"편의점","이름":"세븐일레븐 M신촌역점","위도":"37.55507153","경도":"126.93604945","주소":"서울 마포구 신촌로 94","영업시작":"06:30","영업종료":"23:30","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"편의점","이름":"CU 신촌르메이에르점","위도":"37.55634311","경도":"126.94001175","주소":"서울 서대문구 신촌로 127","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"편의점","이름":"GS25 노고산본점","위도":"37.55534206","경도":"126.93483035","주소":"서울 마포구 신촌로16길 8","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"GS25 뉴신촌행복점","위도":"37.55668199","경도":"126.93347561","주소":"서울 서대문구 신촌로 61","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"이마트24 신촌빌리지점","위도":"37.5584479","경도":"126.93339255","주소":"서울 서대문구 신촌로11길 39","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"GS25 노고산호호점","위도":"37.55474105","경도":"126.9380925","주소":"서울 마포구 신촌로20길 12","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"편의점","이름":"세븐일레븐 마포노고산점","위도":"37.55566594","경도":"126.93396089","주소":"서울 마포구 신촌로14길 5","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"편의점","이름":"CU 신촌로점","위도":"37.55574122","경도":"126.93995451","주소":"서울 마포구 신촌로 128","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"이마트24 현대카드1관점","위도":"37.529127","경도":"126.91813655","주소":"서울 영등포구 의사당대로 3","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"CU 여의국회정문점","위도":"37.52827892","경도":"126.91650385","주소":"서울 영등포구 국회대로 750","영업시작":"07:00","영업종료":"21:30","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"편의점","이름":"GS25 S9국회의사당역점","위도":"37.52806725","경도":"126.91788429","주소":"서울 영등포구 국회대로 지하 758","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"GS25 여의태흥점","위도":"37.52777097","경도":"126.9168076","주소":"서울 영등포구 의사당대로 8","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"세븐일레븐 여의트리니티점","위도":"37.52912574","경도":"126.91891717","주소":"서울 영등포구 국회대로66길 7","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"GS25 여의에클라트점","위도":"37.53001519","경도":"126.91915379","주소":"서울 영등포구 국회대로 780","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"GS25 여의성우점","위도":"37.52846837","경도":"126.91944508","주소":"서울 영등포구 국회대로66길 17","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"이마트24 현대카드3관점","위도":"37.52711555","경도":"126.91754142","주소":"서울 영등포구 의사당대로 18","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"CU 여의광복회관점","위도":"37.52691873","경도":"126.91696241","주소":"서울 영등포구 국회대로62길 15","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"팀 조사(12/21)"},{"구역":"여의도","분류":"편의점","이름":"세븐일레븐 여의아이비피아점","위도":"37.53030676","경도":"126.91996353","주소":"서울 영등포구 국회대로72길 4","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"마이팬트리24편의점 더코노셔점","위도":"37.52824899","경도":"126.92012863","주소":"서울 영등포구 국회대로68길 24","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"GS25 여의더하우스점","위도":"37.52647805","경도":"126.91812813","주소":"서울 영등포구 의사당대로 26","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"세븐일레븐 여의금강점","위도":"37.52859536","경도":"126.92069732","주소":"서울 영등포구 국회대로70길 22","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"GS25 여의서부점","위도":"37.52616425","경도":"126.91776985","주소":"서울 영등포구 국회대로62길 25","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"CU 여의아일랜드점","위도":"37.5261459","경도":"126.9185878","주소":"서울 영등포구 의사당대로 38","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"CU 여의도KCC점","위도":"37.5294463","경도":"126.9212949","주소":"서울 영등포구 국회대로72길 17","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"편의점","이름":"GS25 여의파라곤점","위도":"37.53074621","경도":"126.92093829","주소":"서울 영등포구 국회대로 800","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"팀 조사(12/21)"},{"구역":"여의도","분류":"편의점","이름":"이마트24 SMART오피스디포여의도점","위도":"37.52869492","경도":"126.92138393","주소":"서울 영등포구 은행로 25","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"세븐일레븐 여의3호점","위도":"37.52977078","경도":"126.9214801","주소":"서울 영등포구 국회대로74길 20","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"CU 여의도KBS점","위도":"37.52536319","경도":"126.91638039","주소":"서울 영등포구 여의공원로 13","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"GS25 여의파크점","위도":"37.52521974","경도":"126.91869288","주소":"서울 영등포구 의사당대로 38","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"GS25 여의순복음점","위도":"37.52998121","경도":"126.92222883","주소":"서울 영등포구 국회대로76길 18","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"여의도","분류":"편의점","이름":"세븐일레븐 여의도공원3호점","위도":"37.5258898","경도":"126.92092644","주소":"서울 영등포구 여의공원로 68","영업시작":"12:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"편의점","이름":"이마트24 중소기업중앙회점","위도":"37.52815248","경도":"126.92268892","주소":"서울 영등포구 은행로 30","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"편의점","이름":"이마트24 여의도순복음점","위도":"37.53010018","경도":"126.92366779","주소":"서울 영등포구 국회대로76길 25","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"신촌","분류":"카페","이름":"24시 카페인 코너","위도":"37.55758677","경도":"126.9370874","주소":"서울 서대문구 연세로 22","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"카페","이름":"설빙 신촌점","위도":"37.55776135","경도":"126.93668887","주소":"서울 서대문구 연세로 23","영업시작":"11:30","영업종료":"23:30","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"카페","이름":"메가MGC커피 신촌점","위도":"37.55759189","경도":"126.93655773","주소":"서울 서대문구 연세로5가길 8-6","영업시작":"08:00","영업종료":"23:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"카페","이름":"공차 신촌연세로점","위도":"37.55804249","경도":"126.93673956","주소":"서울 서대문구 연세로 27","영업시작":"10:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"카페","이름":"투썸플레이스 신촌연세로점","위도":"37.55808954","경도":"126.93711866","주소":"서울 서대문구 연세로 28","영업시작":"08:00","영업종료":"24:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"카페","이름":"오크베리 현대백화점유플렉스신촌점","위도":"37.55686482","경도":"126.93662285","주소":"서울 서대문구 연세로 13","영업시작":"10:30","영업종료":"22:00","라스트오더":"21:00 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"카페","이름":"할리스 신촌점","위도":"37.55862291","경도":"126.93707295","주소":"서울 서대문구 연세로 34","영업시작":"09:00","영업종료":"23:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"카페","이름":"오늘도빙수앤커피","위도":"37.55845209","경도":"126.93607939","주소":"서울 서대문구 연세로9길 13","영업시작":"14:00","영업종료":"02:00","라스트오더":"01:40 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"카페","이름":"스타벅스 신촌점","위도":"37.55648576","경도":"126.93711096","주소":"서울 서대문구 연세로 10-1","영업시작":"07:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"카페","이름":"스타벅스 연대점","위도":"37.55871282","경도":"126.93671523","주소":"서울 서대문구 연세로 35","영업시작":"08:00","영업종료":"20:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"카페","이름":"파노라마 신촌점","위도":"37.55797878","경도":"126.93555691","주소":"서울 서대문구 연세로7안길 21","영업시작":"11:00","영업종료":"23:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"써브웨이 신촌로데오점","위도":"37.55774691","경도":"126.93663456","주소":"서울 서대문구 연세로 23","영업시작":"08:00","영업종료":"23:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"버거킹 연세로점","위도":"37.55786229","경도":"126.93673632","주소":"서울 서대문구 연세로 25","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"카츠미 신촌점","위도":"37.55772695","경도":"126.93639237","주소":"서울 서대문구 연세로7안길 2","영업시작":"11:30","영업종료":"21:30","라스트오더":"20:30 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"춘천집닭갈비 본사직영철판구이","위도":"37.55727827","경도":"126.93641765","주소":"서울 서대문구 연세로5가길 8","영업시작":"11:00","영업종료":"24:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"유닭스토리 닭한마리 신촌점","위도":"37.55707876","경도":"126.9373685","주소":"서울 서대문구 연세로4길 7","영업시작":"11:00","영업종료":"21:50","라스트오더":"20:50 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"이빠네마그릴 신촌점","위도":"37.55690756","경도":"126.93735733","주소":"서울 서대문구 연세로4길 6","영업시작":"11:30","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"강남불백 3호점","위도":"37.55690756","경도":"126.93735959","주소":"서울 서대문구 연세로4길 6","영업시작":"10:00","영업종료":"23:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"평안도식당 신촌점","위도":"37.55704922","경도":"126.93774201","주소":"서울 서대문구 연세로4길 12","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"정통집 신촌점","위도":"37.55844599","경도":"126.93647551","주소":"서울 서대문구 연세로9길 7","영업시작":"11:00","영업종료":"24:00","라스트오더":"23:00 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"타오마라탕 신촌점","위도":"37.55704734","경도":"126.9359063","주소":"서울 서대문구 연세로5나길 6","영업시작":"11:30","영업종료":"21:00","라스트오더":"20:30 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"온방샤브칼국수","위도":"37.55704464","경도":"126.9359063","주소":"서울 서대문구 연세로5나길 6","영업시작":"11:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"신촌","분류":"식당","이름":"맥도날드 연세대점","위도":"37.55856059","경도":"126.93678439","주소":"서울 서대문구 연세로 33","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"카페","이름":"스타벅스 국회의사당역","위도":"37.52801602","경도":"126.91678018","주소":"서울 영등포구 의사당대로 8","영업시작":"06:30","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"카페","이름":"케이팥","위도":"37.5298542","경도":"126.91957596","주소":"서울 영등포구 국회대로 780","영업시작":"07:00","영업종료":"23:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"카페","이름":"칠커피바 국회의사당역점","위도":"37.52871635","경도":"126.91974914","주소":"서울 영등포구 국회대로66길 11-4","영업시작":"07:00","영업종료":"02:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"카페","이름":"투썸플레이스 국회의사당역점","위도":"37.52777004","경도":"126.91936325","주소":"서울 영등포구 의사당대로 21","영업시작":"07:00","영업종료":"23:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"카페","이름":"드롭탑 서여의도점","위도":"37.53001564","경도":"126.91981337","주소":"서울 영등포구 국회대로70길 7","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"카페","이름":"스타벅스 여의도KBS R점","위도":"37.52657177","경도":"126.91815744","주소":"서울 영등포구 의사당대로 26","영업시작":"06:30","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"카페","이름":"스타벅스 여의도의사당점","위도":"37.53019576","경도":"126.92103617","주소":"서울 영등포구 국회대로74길 12","영업시작":"06:30","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"카페","이름":"고망고 여의도KBS본점","위도":"37.52591046","경도":"126.91818531","주소":"서울 영등포구 의사당대로 38","영업시작":"08:00","영업종료":"23:00","라스트오더":"22:30 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"카페","이름":"볼스 여의도점","위도":"37.53092921","경도":"126.92108404","주소":"서울 영등포구 국회대로 800","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"스시미소 국회의사당점","위도":"37.52826986","경도":"126.91643711","주소":"서울 영등포구 국회대로 750","영업시작":"12:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"동남집","위도":"37.5282427","경도":"126.91624821","주소":"서울 영등포구 국회대로 750","영업시작":"11:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"갓포아키 여의도점","위도":"37.52741089","경도":"126.91726505","주소":"서울 영등포구 의사당대로 16","영업시작":"17:30","영업종료":"00:30","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"김삼보 여의도점","위도":"37.53008736","경도":"126.91929513","주소":"서울 영등포구 국회대로 780","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"03~05시 휴게","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"맨지기치킨 서여의도본점","위도":"37.5283468","경도":"126.91954024","주소":"서울 영등포구 국회대로66길 19","영업시작":"11:00","영업종료":"02:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"심경희라라랜드 여의도점","위도":"37.52830994","경도":"126.91967038","주소":"서울 영등포구 국회대로66길 19","영업시작":"11:30","영업종료":"22:30","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"갓잇 여의도점","위도":"37.5285966","경도":"126.91987145","주소":"서울 영등포구 국회대로66길 11-4","영업시작":"11:00","영업종료":"23:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"민소한우 서여의도점","위도":"37.52893729","경도":"126.92003739","주소":"서울 영등포구 국회대로68길 17","영업시작":"11:00","영업종료":"22:00","라스트오더":"14:00 라스트오더, 21:30 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"황금복국 여의도점","위도":"37.52991034","경도":"126.9199911","주소":"서울 영등포구 국회대로70길 7","영업시작":"10:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"KFC 여의도점","위도":"37.52950333","경도":"126.92034451","주소":"서울 영등포구 국회대로70길 15-1","영업시작":"10:00","영업종료":"23:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"연타발 여의도점","위도":"37.52889065","경도":"126.92034969","주소":"서울 영등포구 국회대로70길 18","영업시작":"11:30","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"남도마루 여의도동점","위도":"37.52753873","경도":"126.9197357","주소":"서울 영등포구 은행로 3","영업시작":"11:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"솔직 한우 여의도점","위도":"37.52966284","경도":"126.92039639","주소":"서울 영등포구 국회대로70길 15-1","영업시작":"11:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"참배나무골오리집 여의도점","위도":"37.52632279","경도":"126.91770972","주소":"서울 영등포구 국회대로62길 25","영업시작":"10:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"써브웨이 여의도KBS본관점","위도":"37.52619577","경도":"126.91774606","주소":"서울 영등포구 국회대로62길 25","영업시작":"08:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"낙지한마리수제비","위도":"37.52994696","경도":"126.92084636","주소":"서울 영등포구 국회대로72길 11","영업시작":"10:00","영업종료":"22:00","라스트오더":"21:00 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"하롱베이의하루 여의도본점","위도":"37.52603037","경도":"126.91829266","주소":"서울 영등포구 의사당대로 38","영업시작":"11:00","영업종료":"22:00","라스트오더":"21:30 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"외백","위도":"37.529558","경도":"126.92125971","주소":"서울 영등포구 국회대로72길 17","영업시작":"11:00","영업종료":"22:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"판동면옥 여의도점","위도":"37.5293859","경도":"126.92260619","주소":"서울 영등포구 은행로 37","영업시작":"11:00","영업종료":"22:00","라스트오더":"14:30 라스트오더, 20:40 라스트오더","메모":"","출처":"카카오맵 영업시간(12/21 조회)"},{"구역":"여의도","분류":"식당","이름":"완뚝순두부 여의도점","위도":"37.53092921","경도":"126.92108404","주소":"서울 영등포구 국회대로 800","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"팀 조사(12/21), 좌표 카카오맵"},{"구역":"여의도","분류":"식당","이름":"신의주찹쌀순대 여의도1호점","위도":"37.52569156","경도":"126.91824664","주소":"서울 영등포구 의사당대로 38","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"팀 조사(12/21), 좌표 카카오맵"},{"구역":"여의도","분류":"식당","이름":"장독대김치찌개","위도":"37.525522","경도":"126.9193091","주소":"서울 영등포구 의사당대로 38","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"팀 조사(12/21), 좌표 카카오맵"},{"구역":"여의도","분류":"카페","이름":"투썸플레이스 여의도점","위도":"37.52103372","경도":"126.9241691","주소":"서울 영등포구 의사당대로 108","영업시작":"07:00","영업종료":"24:00","라스트오더":"","메모":"","출처":"팀 조사(12/21), 좌표 카카오맵"},{"구역":"여의도","분류":"식당","이름":"틈새라면 여의도KBS본관점","위도":"37.52585088","경도":"126.91801795","주소":"서울 영등포구 의사당대로 38","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"16~17시 휴게. 카카오맵에는 서여의도점으로 등록","출처":"팀 조사(12/21), 좌표 카카오맵"},{"구역":"행진","분류":"편의점","이름":"CU 신촌까사빌점","위도":"37.55450987","경도":"126.93542409","주소":"서울 마포구 서강로 135","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"행진","분류":"편의점","이름":"CU 마포신촌로터리점","위도":"37.5543268","경도":"126.93678231","주소":"서울 마포구 백범로 4","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"행진","분류":"편의점","이름":"CU 마포아이비점","위도":"37.55405768","경도":"126.93563385","주소":"서울 마포구 서강로 136","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/22 조회)"},{"구역":"행진","분류":"편의점","이름":"세븐일레븐 서강대르메이에르점","위도":"37.55335766","경도":"126.9374033","주소":"서울 마포구 백범로 13","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"행진","분류":"편의점","이름":"GS25 마포신촌점","위도":"37.55286698","경도":"126.93640556","주소":"서울 마포구 백범로4길 12","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"행진","분류":"편의점","이름":"세븐일레븐 서강레지덴시아점","위도":"37.55218982","경도":"126.93714173","주소":"서울 마포구 백범로 28","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"행진","분류":"편의점","이름":"CU 신촌숲아이파크점","위도":"37.55099748","경도":"126.93327696","주소":"서울 마포구 광성로 17","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"행진","분류":"편의점","이름":"GS25 광흥창역점","위도":"37.54820056","경도":"126.93131043","주소":"서울 마포구 서강로 55","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"행진","분류":"편의점","이름":"세븐일레븐 광흥창역점","위도":"37.54812219","경도":"126.93291288","주소":"서울 마포구 창전로 64","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"},{"구역":"행진","분류":"편의점","이름":"GS25 S6광흥창역점","위도":"37.54748643","경도":"126.93193913","주소":"서울 마포구 독막로 지하 165","영업시작":"06:00","영업종료":"23:00","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/22 조회)"},{"구역":"행진","분류":"편의점","이름":"CU 마포서강해모로점","위도":"37.545817","경도":"126.92908112","주소":"서울 마포구 토정로 165-9","영업시작":"","영업종료":"24시간","라스트오더":"","메모":"","출처":"카카오맵 영업시간(12/22 조회)"},{"구역":"행진","분류":"편의점","이름":"GS25 서강자이점","위도":"37.54524219","경도":"126.9322003","주소":"서울 마포구 토정로 192","영업시작":"","영업종료":"","라스트오더":"","메모":"","출처":"카카오맵(영업시간 정보 없음)"}];
+const FALLBACK_STORES = [];
+
+/* ===== 아이콘 (인라인 SVG) ===== */
+const ICON = {
+  coffee: '<path d="M6 2v2M10 2v2M14 2v2"/><path d="M4 8h13v9a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M17 9h1.5a3 3 0 0 1 0 6H17"/>',
+  cvs:    '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9z"/><path d="M5 13v8h14v-8"/><path d="M10 21v-5h4v5"/>',
+  food:   '<path d="M5 2v6a2.5 2.5 0 0 0 5 0V2"/><path d="M7.5 2v20"/><path d="M19 22V2c-2.5 1-4 3.5-4 7v4h4"/>',
+  toilet: '<g fill="currentColor" stroke="none"><circle cx="6.5" cy="4" r="2.2"/><path d="M6.5 7.2c-1.3 0-2.1.6-2.4 1.6L2.2 16h2.5v6h3.6v-6h2.5L8.9 8.8c-.3-1-1.1-1.6-2.4-1.6z"/><circle cx="17.5" cy="4" r="2.2"/><path d="M15.2 7.2a1.8 1.8 0 0 0-1.8 1.8v6h1.5v7h5.2v-7h1.5V9a1.8 1.8 0 0 0-1.8-1.8z"/></g>',
+  loc:    '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  chev:   '<path d="M9 6l6 6-6 6"/>',
+  x:      '<path d="M6 6l12 12M18 6L6 18"/>',
+  nav:    '<path d="M3 11l18-8-8 18-2-8z"/>',
+  chat:   '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
+  info:   '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/>',
+};
+const ico = (name, size, sw) => '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON[name] || '') + '</svg>';
+const TOILET_KIND = { '개방화장실(민간)': '민간 개방', '개방화장실(공공기관)': '공공기관 개방', '공중화장실': '공중화장실', '지하철역': '지하철역', '공원': '공원', '대학 건물': '대학 건물' };
+const TYPE = {
+  coffee: { label: '선결제 커피', icon: 'coffee', size: 38, isz: 19 },
+  toilet: { label: '화장실', icon: 'toilet', size: 32, isz: 17 },
+  cvs:    { label: '편의점', icon: 'cvs', size: 28, isz: 15 },
+  food:   { label: '식당, 카페', icon: 'food', size: 28, isz: 14 },
+};
+
+/* ===== 시간 ===== */
+const params = new URLSearchParams(location.search);
+document.documentElement.dataset.theme = params.get('theme') || CONFIG.theme;
+const simT = params.get('t');            // 미리보기: ?t=16:40
+const DEMO = params.get('demo') === '1' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // 미리보기: 테스트 매장과 제보 버튼
+const simMe = params.get('me');          // 미리보기: ?me=37.5563,126.9370
+const DEMO_STORES = [
+  { '매장ID': 'T1', '구역': '신촌', '매장명': '[테스트] 예시 카페 A', '위도': '37.5581', '경도': '126.9372', '품목': '핫초코', '총수량': '50잔', '상태': '가능', '소진제보수': '0', '수령방법': '"내일" 이름으로 주문', '수령시작': '17:00', '수령종료': '19:00', '결제자': '내일', '확인시각': '17:20' },
+  { '매장ID': 'T2', '구역': '신촌', '매장명': '[테스트] 예시 카페 B', '위도': '37.5569', '경도': '126.9362', '품목': '아메리카노', '총수량': '30잔', '상태': '확인 필요', '소진제보수': '2', '수령방법': '학생증 제시', '수령시작': '17:00', '수령종료': '19:00', '결제자': '개인', '확인시각': '17:05' },
+  { '매장ID': 'T3', '구역': '신촌', '매장명': '[테스트] 예시 카페 C', '위도': '37.5588', '경도': '126.9361', '품목': '아메리카노', '총수량': '50잔', '상태': '소진', '소진제보수': '0', '수령방법': '', '수령시작': '17:00', '수령종료': '19:00', '결제자': '개인', '확인시각': '17:10' },
+];
+function nowInfo() {
+  const k = new Date(Date.now() + 9 * 3600e3);
+  let date = k.toISOString().slice(0, 10);
+  let mins = k.getUTCHours() * 60 + k.getUTCMinutes();
+  if (simT && /^\d{1,2}:\d{2}$/.test(simT)) { const [h, m] = simT.split(':').map(Number); mins = h * 60 + m; date = CONFIG.eventDate; }
+  else if (mins < 300 && date === new Date(Date.parse(CONFIG.eventDate + 'T00:00:00Z') + 86400e3).toISOString().slice(0, 10)) { date = CONFIG.eventDate; mins += 1440; }
+  return { date, mins };
+}
+function phase() {
+  const { date, mins } = nowInfo();
+  if (date < CONFIG.eventDate) return 'before';
+  if (date > CONFIG.eventDate) return 'after';
+  if (mins < 17 * 60) return 'dayPre';
+  if (mins < 19 * 60) return 'pre';
+  if (mins < 20 * 60) return 'depart';
+  if (mins < 21 * 60 + 30) return 'march';
+  if (mins < 23 * 60) return 'main';
+  return 'after';
+}
+const BANNER = {
+  before: '12월 23일(수) 오후 5시, 신촌 연세로에서 시작해요',
+  dayPre: '오늘 오후 5시, 신촌 연세로에서 시작해요',
+  pre:    '신촌에서 식전 행사를 하고 있어요',
+  depart: '오후 8시에 행진을 시작해요. 지금 화장실에 다녀오세요',
+  march:  '서강대교 위에는 화장실이 없어요. 건너기 전에 광흥창역 쪽에서 다녀오세요',
+  main:   '여의도 국회 앞에서 본집회를 하고 있어요',
+  after:  '행사가 끝났어요. 조심히 들어가세요',
+};
+const ZONE_SIDE = { '신촌': '신촌 쪽', '행진': '광흥창 쪽', '여의도': '여의도 쪽' };
+const autoZone = () => { const p = phase(); return p === 'march' ? '행진' : (p === 'main' || p === 'after') ? '여의도' : '신촌'; };
+const toMin = s => {
+  s = String(s || '').trim(); if (!s) return null;
+  let h = null, mi = 0, ap = '';
+  let m = /^(오전|오후|am|pm)?\s*(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?$/i.exec(s);
+  if (m) { ap = (m[1] || m[4] || '').toLowerCase(); h = +m[2]; mi = +m[3]; }
+  else { m = /^(오전|오후|am|pm)?\s*(\d{1,2})\s*시\s*(?:(\d{1,2})\s*분|(반))?\s*(?:까지)?$/i.exec(s); if (m) { ap = (m[1] || '').toLowerCase(); h = +m[2]; mi = m[4] ? 30 : +(m[3] || 0); } }
+  if (h === null) return null;
+  if ((ap === '오후' || ap === 'pm') && h < 12) h += 12;
+  if ((ap === '오전' || ap === 'am') && h === 12) h = 0;
+  return h > 29 || mi > 59 ? null : h * 60 + mi;
+};
+const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const is24 = s => /24\s*시간|상시|종일|연중무휴|^24시$/.test(String(s || '').trim());
+const isVerified = v => /^(확인|확인\s*(함|됨|완료)|y|o|ok|예|네)$/i.test(String(v || '').trim());
+const isSoldWord = v => /^(소진|품절|매진|마감|끝|종료|없음|sold)/i.test(String(v || '').trim());
+const fmtK = hhmm => { const m = toMin(hhmm); if (m === null) return hhmm; const h = Math.floor(m / 60), mm = m % 60; const ap = h < 12 ? '오전' : '오후'; const h12 = h % 12 === 0 ? 12 : h % 12; return ap + ' ' + h12 + '시' + (mm ? ' ' + mm + '분' : ''); };
+function deadlineInfo() {
+  const { date, mins } = nowInfo();
+  const dl = toMin(CONFIG.pickupDeadline), k = fmtK(CONFIG.pickupDeadline);
+  if (dl === null) return { text: '', cls: '' };
+  if (date < CONFIG.eventDate) return { text: '선결제 커피는 23일 ' + k + '까지 받을 수 있어요', cls: '' };
+  if (date > CONFIG.eventDate || mins >= dl) return { text: '오늘 선결제 커피 수령은 끝났어요', cls: 'over' };
+  if (mins >= dl - CONFIG.deadlineSoonMin) return { text: '선결제 커피 수령이 곧 끝나요. ' + k + '까지예요', cls: 'soon' };
+  return { text: '선결제 커피는 ' + k + '까지 받을 수 있어요', cls: '' };
+}
+
+/* ===== 데이터 ===== */
+function parseCsv(text) {
+  text = text.replace(/^\uFEFF/, '');
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (c !== '\r') cur += c;
+  }
+  if (cur.length || row.length) { row.push(cur); rows.push(row); }
+  if (!rows.length) return [];
+  const hi = rows.findIndex((r, i) => i < 6 && r.some(v => /^(위도|ms|매장ID|구역)$/.test(v.trim())));
+  if (hi > 0) rows.splice(0, hi);
+  const head = rows.shift().map(s => s.trim());
+  return rows.filter(r => r.some(v => v.trim())).map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').trim()])));
+}
+const lastGood = {};
+async function load(url, fallback, everySec, check) {
+  if (!url) return fallback;
+  const g = lastGood[url];
+  if (g && everySec && Date.now() - g.at < everySec * 1000) return g.rows;
+  try {
+    const r = await fetch(url + (url.includes('?') ? '&' : '?') + '_=' + Math.floor(Date.now() / 60000), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const text = await r.text();
+    if (/^\s*</.test(text)) throw new Error('not csv');
+    const rows = parseCsv(text);
+    if (check && !check(rows, g ? g.rows : fallback)) throw new Error('suspicious');
+    lastGood[url] = { at: Date.now(), rows };
+    return rows;
+  } catch (e) { return g ? g.rows : fallback; }
+}
+const valid = r => isFinite(parseFloat(r['위도'])) && isFinite(parseFloat(r['경도']));
+/* 시트 값 손질: 위도와 경도가 뒤바뀐 줄은 바로잡고, 서울 밖 좌표는 뺀다. 구역 이름이 틀리면 가까운 구역에 넣는다 */
+function fixRow(r) {
+  let la = parseFloat(r['위도']), lo = parseFloat(r['경도']);
+  if (isFinite(la) && isFinite(lo) && la > 100 && lo < 60) { [la, lo] = [lo, la]; r['위도'] = String(la); r['경도'] = String(lo); }
+  if (!(la > 37.3 && la < 37.8 && lo > 126.6 && lo < 127.3)) { r['위도'] = ''; r['경도'] = ''; return r; }
+  if (!ZONES[r['구역']]) r['구역'] = nearestZone([la, lo]).name;
+  return r;
+}
+function fixStores(rows) { const seen = {}; return rows.map(fixRow).map(r => { const id = r['매장ID']; if (id && seen[id]) r['매장ID'] = ''; else if (id) seen[id] = 1; return r; }); }
+/* 탭이 잘못 고쳐졌을 때(머리글 이름이 바뀌었거나 줄이 대부분 사라짐)는 직전 값을 그대로 쓴다 */
+const okPlaces = (rows, prev) => rows.filter(valid).length >= Math.max(1, Math.floor((prev || []).filter(valid).length * 0.3));
+const okStores = rows => !rows.length || ('매장ID' in rows[0] && '상태' in rows[0] && '위도' in rows[0]);
+const okComments = rows => !rows.length || ('ms' in rows[0] && '장소키' in rows[0]);
+
+/* ===== 상태 계산 ===== */
+function storeState(s) {
+  const { date, mins } = nowInfo();
+  const isDay = date === CONFIG.eventDate;
+  const end = toMin(s['수령종료']) ?? toMin(CONFIG.pickupDeadline), start = toMin(s['수령시작']);
+  const raw = s['상태'] || '';
+  const cnt = parseInt(s['소진제보수'] || '0', 10) || 0;
+  if (isSoldWord(raw)) return { key: 'sold', label: '소진', tone: '', off: true, order: 3 };
+  if (date > CONFIG.eventDate || (isDay && end !== null && mins >= end)) return { key: 'closed', label: '수령 종료', tone: '', off: true, order: 4 };
+  if (/확인/.test(raw)) return { key: 'check', label: '소진 제보', tone: 'yellow', note: '소진됐다는 제보가 있어요.', off: false, order: 1, live: isDay };
+  if (date < CONFIG.eventDate) return { key: 'ok', label: '23일 수령', tone: 'blue', off: false, order: 0 };
+  if (start !== null && mins < start) return { key: 'ok', label: fmtK(s['수령시작']) + '부터', tone: 'blue', off: false, order: 0 };
+  const soon = end !== null && mins >= end - CONFIG.deadlineSoonMin;
+  return { key: 'ok', label: soon ? '마감 임박' : '수령 가능', tone: soon ? 'red' : 'blue', note: cnt > 0 ? '소진 제보가 ' + cnt + '건 있어요' : '', off: false, order: 0, live: true };
+}
+// 원자료와 제보는 유지하고 시설 안내에 섞인 검수 표기만 걸러낸다.
+function publicNote(value) {
+  return String(value ?? '')
+    .replace(/[(（\[]\s*(?:(?:등록\s*값|확인\s*전|미확인|확인\s*필요|검수\s*전)\s*[,·/]*\s*)+[)）\]]/g, '')
+    .replace(/(^|[,·/]|\s+)\s*(?:등록\s*값|확인\s*전|미확인|검수\s*전)(?=\s*(?:$|[,·/]))/g, '')
+    .replace(/^[,·/\s]+|[,·/\s]+$/g, '').trim();
+}
+const hoursNotice = '운영시간은 현장 상황에 따라 달라질 수 있어요.';
+function toiletState(t) {
+  let close = t['개방종료']; const verified = isVerified(t['확인여부']);
+  if (!close) return { label: '', tone: '', unk: true, off: false };
+  if (is24(close)) return { label: '24시간', tone: verified ? 'green' : '', unk: !verified, off: false };
+  let cm = toMin(close);
+  if (cm === null) return { label: publicNote(close), tone: '', unk: true, off: false };
+  close = hm(cm);
+  if (cm < 360) cm += 1440;
+  const { date, mins } = nowInfo();
+  if (date === CONFIG.eventDate && mins >= cm) return { label: '지금 닫힘', tone: '', off: true };
+  const sm = toMin(t['개방시작']);
+  if (date === CONFIG.eventDate && sm !== null && mins < sm) return { label: hm(sm) + '부터', tone: '', unk: !verified, off: false };
+  return { label: close + '까지', tone: verified ? 'green' : '', unk: !verified, off: false };
+}
+function placeState(p) {
+  const o = toMin(p['영업시작']), cs = p['영업종료'] || '';
+  if (is24(cs)) return { label: '24시간', tone: 'green', off: false };
+  let c = toMin(cs);
+  if (c === null) return { label: '', tone: '', unk: true, off: false };
+  const cLabel = hm(c);
+  if ((o !== null && c <= o) || (o === null && c < 360)) c += 1440;
+  const { date, mins } = nowInfo();
+  if (date === CONFIG.eventDate && mins >= c) return { label: '영업 종료', tone: '', off: true };
+  if (date === CONFIG.eventDate && o !== null && mins < o) return { label: hm(o) + ' 시작', tone: '', off: false };
+  return { label: cLabel + '까지', tone: 'green', off: false };
+}
+
+/* ===== 지도 ===== */
+const map = L.map('map', { zoomControl: false, attributionControl: false, minZoom: 11, zoomSnap: 0.25, maxZoom: 19 }).setView(ZONES['신촌'].center, 16);
+L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
+let baseLayer = null;
+function useRaster() {
+  if (baseLayer) { try { map.removeLayer(baseLayer); } catch (e) {} }
+  baseLayer = L.tileLayer('https://tiles.osm.kr/hot/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+}
+(async function initBase() {
+  const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+  if (params.get('raster') === '1' || !hasGL || !window.maplibregl || !L.maplibreGL) return useRaster();
+  try {
+    const style = await (await fetch('https://tiles.openfreemap.org/styles/positron')).json();
+    style.layers = style.layers.filter(l => l.type !== 'fill-extrusion');
+    for (const l of style.layers) {
+      // 도로번호가 없는 지물은 길이를 숫자로 비교하기 전에 제외한다.
+      if (['highway-shield-non-us','highway-shield-us-interstate','road_shield_us'].includes(l.id) && l.filter) {
+        l.filter = ['all', ['==', ['typeof', ['get', 'ref_length']], 'number'], l.filter];
+      }
+      const tf = l.layout && l.layout['text-field'];
+      if (tf && JSON.stringify(tf).includes('name')) l.layout['text-field'] = ['coalesce', ['get', 'name:ko'], ['get', 'name']];
+    }
+    baseLayer = L.maplibreGL({ style, attribution: '&copy; OpenStreetMap, OpenFreeMap' }).addTo(map);
+    const gl = baseLayer.getMaplibreMap();
+    let ok = false;
+    gl.once('load', () => { ok = true; });
+    setTimeout(() => { if (!ok) useRaster(); }, 6000);
+  } catch (e) { useRaster(); }
+})();
+const pinLayer = L.layerGroup().addTo(map);
+// 2026-12-22 · OSM / FOSSGIS OSRM foot · 추정 보행 경로, 공식 행진선 아님
+const coursePoints = [[37.55759,126.936865],[37.557333,126.936867],[37.557333,126.936822],[37.557291,126.936823],[37.557053,126.936822],[37.556942,126.936823],[37.556588,126.936827],[37.556421,126.936824],[37.556386,126.936821],[37.556274,126.936791],[37.556004,126.93679],[37.555973,126.936791],[37.555716,126.936788],[37.555634,126.936788],[37.555563,126.936586],[37.555556,126.936566],[37.555517,126.936449],[37.555498,126.936391],[37.555484,126.936341],[37.555488,126.936303],[37.555545,126.936137],[37.555479,126.9361],[37.555406,126.936059],[37.555393,126.936052],[37.555379,126.936044],[37.55536,126.936034],[37.55534,126.936023],[37.55531,126.936006],[37.555297,126.935999],[37.555267,126.935984],[37.555243,126.93597],[37.55518,126.936087],[37.555139,126.936137],[37.555119,126.936163],[37.555062,126.936211],[37.554991,126.936226],[37.554977,126.936225],[37.554933,126.936225],[37.554881,126.936221],[37.554845,126.936216],[37.554779,126.9361],[37.554717,126.935977],[37.554699,126.935946],[37.554657,126.935864],[37.554586,126.935756],[37.554182,126.935083],[37.554167,126.935057],[37.554153,126.93503],[37.5541,126.934938],[37.554065,126.93488],[37.553862,126.934524],[37.553842,126.93449],[37.553816,126.934441],[37.553767,126.934365],[37.553527,126.933996],[37.553498,126.933951],[37.553477,126.933918],[37.553362,126.933786],[37.553254,126.933669],[37.553145,126.933554],[37.55306,126.933437],[37.55303,126.93338],[37.553002,126.933324],[37.552902,126.93319],[37.552782,126.933067],[37.552602,126.932921],[37.552484,126.93291],[37.552333,126.932883],[37.551683,126.93259],[37.550394,126.932104],[37.550363,126.93223],[37.550132,126.932154],[37.549715,126.932024],[37.549262,126.931878],[37.548572,126.931666],[37.547857,126.931431],[37.547825,126.931599],[37.547472,126.931482],[37.547232,126.931402],[37.547228,126.931232],[37.547222,126.931066],[37.547165,126.931097],[37.547087,126.93108],[37.546639,126.930932],[37.546578,126.930872],[37.546431,126.930812],[37.546056,126.93063],[37.545822,126.930535],[37.54575,126.93049],[37.545685,126.930416],[37.545675,126.930374],[37.545678,126.9303],[37.545596,126.930281],[37.545525,126.930258],[37.545471,126.930225],[37.545415,126.93027],[37.545328,126.930256],[37.545315,126.930293],[37.545005,126.930093],[37.544518,126.929768],[37.543812,126.929303],[37.543055,126.928827],[37.543072,126.92877],[37.543091,126.928726],[37.542452,126.928382],[37.542114,126.928182],[37.538227,126.925655],[37.532549,126.92188],[37.532457,126.921827],[37.53238,126.921773],[37.532311,126.9217],[37.532255,126.921615],[37.532206,126.921515],[37.532178,126.921434],[37.53214,126.921452],[37.532108,126.921468],[37.532025,126.92141],[37.531939,126.921349],[37.531921,126.921215],[37.531896,126.921178],[37.531839,126.921151],[37.531403,126.920449],[37.530072,126.918293],[37.52937,126.917165],[37.529328,126.917101],[37.529235,126.916962]];
+const state = { zone: autoZone(), manual: false, layers: { coffee: true, toilet: true, cvs: true, food: false }, stores: [], toilets: [], places: [], me: null, watching: false, selected: null, expanded: {}, data: null, comments: [], clearInput: false };
+let meMarker = null;
+
+function dist(a, b) {
+  const R = 6371000, rad = x => x * Math.PI / 180;
+  const dLat = rad(b[0] - a[0]), dLon = rad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const fmtDist = m => (m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + 'm' : (m / 1000).toFixed(1) + 'km');
+const walkMin = m => '걸어서 약 ' + Math.max(1, Math.round(m / CONFIG.walkMPerMin)) + '분';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const routeLink = (name, lat, lon) => 'https://map.kakao.com/link/to/' + encodeURIComponent(name) + ',' + lat + ',' + lon;
+const $ = id => document.getElementById(id);
+
+/* ===== 시트 ===== */
+const sheetBody = $('sheetBody'), detail = $('detail');
+let listing = false;
+const pathStyle = {interactive:false, lineCap:'round',lineJoin:'round', smoothFactor:0};
+L.polyline(coursePoints,{...pathStyle,color:'#fff',weight:9}).addTo(map);
+const courseLine = L.polyline(coursePoints,{...pathStyle,color:'#ed4620',weight:5,dashArray:'10 7'}).addTo(map);
+const courseLabels = L.layerGroup().addTo(map);
+const arrows = L.layerGroup().addTo(map);
+const courseButton = $('scope');
+let autoFit = true;
+function fitCourse() {
+  autoFit = true;
+  map.invalidateSize({pan:false});
+  const bounds = courseLine.getBounds();
+  if (state.data?.useMe) bounds.extend(state.me);
+  map.fitBounds(bounds,{paddingTopLeft:[20,30],paddingBottomRight:[20,38],animate:false});
+  updateCourse();
+}
+function courseSymbol(layer,point,html,cls,offset) {
+  return L.marker(point,{interactive:false,keyboard:false,zIndexOffset:offset,
+    icon:L.divIcon({className:cls,html,iconSize:[0,0],iconAnchor:[0,0]})}).addTo(layer);
+}
+function updateCourse() {
+  const size = map.getSize();
+  if (!size.x || !size.y) return;
+  const wide = map.getZoom() < 15;
+  spacePins();
+  const entire = map.getBounds().contains(courseLine.getBounds());
+  courseButton.textContent = entire ? '주변 보기' : '전체 경로';
+  courseLabels.clearLayers();
+  arrows.clearLayers();
+  const pts = coursePoints.map(p=>map.latLngToContainerPoint(p));
+  const last = pts.length-1;
+  const visible = p=>p.x>10 && p.x<size.x-10 && p.y>10 && p.y<size.y-18;
+  const tag = (idx,cls,html)=>{
+    if (!visible(pts[idx])) return;
+    if (cls !== 'bridge' && !map.getBounds().contains(courseLine.getBounds())) {
+      const endpoint = pts[idx];
+      if (endpoint.x < 88 || endpoint.x > size.x-88 || endpoint.y < 24 || endpoint.y > size.y-32) return;
+      if (state.me && endpoint.distanceTo(map.latLngToContainerPoint(state.me)) < 24) return;
+    }
+    courseSymbol(courseLabels,coursePoints[idx],'<div class="courseTag '+cls+'">'+html+'</div>','routeLabel',-150);
+  };
+  tag(0,'start','<span>연세로 출발</span><i></i>');
+  tag(last,'finish','<i></i><span>국회 앞 도착</span>');
+  if (state.me && wide) {
+    const me = map.latLngToContainerPoint(state.me);
+    for(const m of courseLabels.getLayers()) {
+      const at=map.latLngToContainerPoint(m.getLatLng());
+      if(me.distanceTo(at)<22) m.getElement().querySelector('i').style.visibility='hidden';
+    }
+  }
+  // 시설과 내 위치가 글자를 가릴 때는 출발·도착 기호만 남긴다.
+  if (!wide) {
+    const blockers = [...pinLayer.getLayers().filter(m=>!m.getElement().hidden),...(meMarker?[meMarker]:[])];
+    for(const marker of courseLabels.getLayers()) {
+      const el = marker.getElement();
+      const label = el.querySelector('span').getBoundingClientRect();
+      const overlap = blockers.some(m=>{
+        const box=m.getElement().getBoundingClientRect();
+        return label.left<box.right+2 && label.right>box.left-2 && label.top<box.bottom+2 && label.bottom>box.top-2;
+      });
+      if (overlap) el.classList.add('pointOnly');
+    }
+  }
+  const bridge=coursePoints.findIndex(p=>p[0]<37.539);
+  if(wide && pts[bridge].x<size.x-88 && pts[bridge].distanceTo(pts[last])>42) tag(bridge,'bridge','<span>서강대교</span>');
+  // 화살표는 선을 따라 화면 픽셀 간격으로 배치한다.
+  let next=wide ? 40 : 64, length=0;
+  for(let i=1;i<pts.length;i++) {
+    const a=pts[i-1], b=pts[i], delta=b.subtract(a), d=a.distanceTo(b);
+    if (!d) continue;
+    while(next<=length+d) {
+      const p=a.add(delta.multiplyBy((next-length)/d));
+      if(visible(p) && p.distanceTo(pts[last])>22 && p.distanceTo(pts[0])>20) {
+        const angle=Math.atan2(delta.y,delta.x)*180/Math.PI;
+        const svg='<svg width="20" height="20" style="transform:translate(-50%,-50%) rotate('+angle+'deg)" viewBox="0 0 20 20"><path d="M5 3L14 10L5 17" fill="none" stroke="white" stroke-width="7" stroke-linejoin="round"/><path d="M5 3L14 10L5 17" fill="none" stroke="#d83916" stroke-width="3.5" stroke-linejoin="round"/></svg>';
+        courseSymbol(arrows,map.containerPointToLatLng(p),svg,'courseArrow',-1000);
+      }
+      next+=wide?78:112;
+    }
+    length+=d;
+  }
+}
+courseButton.onclick=()=>{
+  if(map.getBounds().contains(courseLine.getBounds())) focusOn(state.data.base,17);
+  else fitCourse();
+};
+map.on('moveend',updateCourse);
+map.on('dragstart',()=>{ autoFit=false; });
+map.getContainer().addEventListener('wheel',()=>{autoFit=false;},{passive:true});
+map.getContainer().addEventListener('pointerdown',()=>{autoFit=false;},{passive:true});
+// 한글 웹폰트가 로드되거나 화면이 회전하면 지도 컨테이너의 실측 높이로 다시 맞춘다.
+new ResizeObserver(()=>{
+  if (autoFit && !state.selected) fitCourse();
+  else { map.invalidateSize({pan:false}); updateCourse(); }
+}).observe(map.getContainer());
+if (matchMedia('(min-width:900px)').matches) L.control.zoom({position:'topright'}).addTo(map);
+
+function focusOn(latlng, zoom) {
+  autoFit = false;
+  map.setView(latlng, zoom, { animate:false });
+  updateCourse();
+}
+function showList(type) {
+  listing = true;
+  if (type) for (const name of showTypes()) state.layers[name] = name === type;
+  else for (const name of showTypes()) state.layers[name] = true;
+  document.body.classList.add('listing');
+  map.invalidateSize({pan:false});
+  focusOn(state.data.base, listing ? state.data.z.zoom : 17);
+  render();
+  sheetBody.scrollTop = 0;
+  $('back').focus({preventScroll:true});
+}
+function showHome() {
+  listing = false;
+  document.body.classList.remove('listing');
+  map.invalidateSize({pan:false});
+  focusOn(state.data.base, listing ? state.data.z.zoom : 17);
+  render();
+  $('browse').focus({preventScroll:true});
+}
+function toggleSchedule(open) {
+  $('calendar').hidden = !open;
+  $('schedule').setAttribute('aria-expanded', open);
+}
+$('schedule').onclick = () => toggleSchedule($('calendar').hidden);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (!$('calendar').hidden) { toggleSchedule(false); $('schedule').focus(); }
+  else if (listing) showHome();
+});
+document.addEventListener('click', e => { if (!e.target.closest('#top')) toggleSchedule(false); });
+$('browse').onclick = () => showList();
+$('back').onclick = showHome;
+$('brand').onclick = () => { toggleSchedule(false); showHome(); goZone(state.zone, false); };
+function closest(D,type) {
+  return D.nearAll?.[type] || D.lists[type].find(it => !it.st.off);
+}
+for (const type of ['toilet','cvs','food','coffee']) {
+  $(type).onclick = () => {
+    const it = closest(state.data,type);
+    if (it && ['toilet','cvs'].includes(type)) select(it.key,$(type));
+    else showList(type);
+  };
+}
+function updateHome(D) {
+  const zone = state.zone;
+  $('question').innerHTML = (D.useMe ? '내 주변에서' : zone === '행진' ? '행진 중에' : zone + '에서') + '<br>어디를 찾으세요?';
+  $('listTitle').textContent = zone + ' 주변';
+  $('coffee').hidden = !coffeeOn();
+  const banner = BANNER[phase()] + '.';
+  $('message').textContent = (phase() === 'before' ? '' : '12월 23일 수요일 · ') + banner + (coffeeOn() ? ' ' + deadlineInfo().text : '');
+  const origin = D.useMe ? '내 위치' : D.baseLabel;
+  $('guide').textContent = ['after','march','depart'].includes(phase()) ? banner :
+    (phase() === 'before' ? '12월 23일 수요일, ' : '') + origin + '에서 가까운 곳부터 안내해요.';
+  for (const type of ['toilet','cvs']) {
+    const it = closest(D,type);
+    $(type).setAttribute('aria-label',it ? TYPE[type].label + ' ' + it.name + ' ' + fmtDist(it.d) + ' ' + it.st.label : TYPE[type].label + ' 목록');
+  }
+}
+
+/* ===== 소진 제보 ===== */
+const mem = {};
+const store = {
+  get(k) { try { return localStorage.getItem('naeil-map-1223:' + k); } catch (e) { return mem[k] || null; } },
+  set(k, v) { try { localStorage.setItem('naeil-map-1223:' + k, v); } catch (e) { mem[k] = String(v); } },
+};
+function deviceId() { let d = store.get('dev'); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('dev', d); } return d; }
+const coffeeOn = () => DEMO || CONFIG.coffee === true || (CONFIG.coffee === 'auto' && state.stores.some(valid));
+const showTypes = () => ['coffee', 'toilet', 'cvs', 'food'].filter(t => t !== 'coffee' || coffeeOn());
+const reportsOn = () => DEMO || !!CONFIG.reportEndpoint;
+const cooling = id => Date.now() - (+store.get('rp_' + id) || 0) < CONFIG.reportCooldownMin * 60000;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => { t.style.display = 'none'; }, 2600); }
+function sendReport(id, type) {
+  if (cooling(id)) return toast('같은 매장은 ' + CONFIG.reportCooldownMin + '분에 한 번만 알려줄 수 있어요');
+  const body = { kind: 'report', id, type, device: deviceId(), lat: state.me ? state.me[0] : null, lon: state.me ? state.me[1] : null };
+  if (!DEMO && CONFIG.reportEndpoint) {
+    fetch(CONFIG.reportEndpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).catch(() => {});
+  }
+  store.set('rp_' + id, Date.now());
+  toast(DEMO ? '미리보기라서 보내지 않았어요' : '알려줘서 고마워요.');
+  render();
+}
+
+/* ===== 현장 제보(댓글) ===== */
+const PRESETS = {
+  coffee: [['sold', '커피 떨어졌어요'], ['avail', '아직 있어요'], ['queue', '줄이 길어요']],
+  toilet: [['nopaper', '화장지가 없어요'], ['queue', '줄이 길어요'], ['closed', '문이 닫혀 있어요'], ['ok', '이용할 수 있어요']],
+  cvs:    [['closed', '문 닫았어요'], ['open', '열려 있어요'], ['queue', '줄이 길어요']],
+  food:   [['closed', '문 닫았어요'], ['open', '열려 있어요'], ['queue', '줄이 길어요']],
+};
+const commentsOn = () => DEMO || !!CONFIG.reportEndpoint;
+const canWrite = () => commentsOn() && (DEMO || nowInfo().date === CONFIG.eventDate);
+function myComments() { try { return JSON.parse(store.get('mine') || '[]'); } catch (e) { return []; } }
+function commentsFor(key) {
+  const now = Date.now(), win = CONFIG.commentWindowMin * 60000;
+  const srv = state.comments.filter(c => c.key === key && now - c.ms < win && now - c.ms > -600000);
+  const mine = myComments().filter(c => c.key === key && now - c.ms < win && !srv.some(s => s.text === c.text && Math.abs(s.ms - c.ms) < 15 * 60000)).map(c => ({ ...c, mine: true }));
+  return srv.concat(mine).sort((a, b) => b.ms - a.ms);
+}
+const fmtAgo = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : Math.floor(m / 60) + '시간 전'; };
+function latestSnippet(key) { const c = commentsFor(key).find(x => !x.pending); return c && Date.now() - c.ms < CONFIG.commentSnippetMin * 60000 ? c : null; }
+const commentCooling = key => Date.now() - (+store.get('cm_' + key) || 0) < CONFIG.commentCooldownMin * 60000;
+function sendComment(it, code, text) {
+  text = String(text || '').replace(/\s+/g, ' ').trim();
+  if (code === 'free') { if (text.length < 2) return toast('두 글자 이상 적어주세요'); if (text.length > 40) text = text.slice(0, 40); }
+  if (commentCooling(it.key)) return toast('같은 곳에는 ' + CONFIG.commentCooldownMin + '분에 한 번만 알려줄 수 있어요');
+  const body = { kind: 'comment', key: it.key, ptype: it.type, id: it.r['매장ID'] || '', name: it.name, zone: state.zone, code, text, device: deviceId(), lat: state.me ? state.me[0] : null, lon: state.me ? state.me[1] : null };
+  if (!DEMO && CONFIG.reportEndpoint) {
+    fetch(CONFIG.reportEndpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).catch(() => {});
+  }
+  store.set('cm_' + it.key, Date.now());
+  const pending = code === 'free' && CONFIG.freeTextNeedsApproval;
+  const mine = myComments(); mine.push({ ms: Date.now(), key: it.key, text, pending }); store.set('mine', JSON.stringify(mine.slice(-30)));
+  state.clearInput = true;
+  toast(DEMO ? '미리보기라서 보내지 않았어요' : (pending ? '고마워요. 직접 쓴 글은 바로 공개되지 않아요.' : '알려줘서 고마워요'));
+  render();
+}
+function snippetHtml(it) { const c = latestSnippet(it.key); return c ? '<span class="cmt">' + ico('chat', 13, 2.2) + '<span>' + esc(c.text) + '</span><small>' + fmtAgo(c.ms) + '</small></span>' : ''; }
+
+/* ===== 내 위치 ===== */
+function nearestZone(me) { let best = null, bd = Infinity; for (const [name, z] of Object.entries(ZONES)) { const d = dist(me, z.center); if (d < bd) { bd = d; best = name; } } return { name: best, d: bd }; }
+function onPosition(lat, lon, first) {
+  const prev = state.me;
+  state.me = [lat, lon];
+  if (!meMarker) meMarker = L.marker(state.me, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false, zIndexOffset: 2000 }).addTo(map);
+  else meMarker.setLatLng(state.me);
+  $('locFab').classList.add('on');
+  if (first) {
+    const nz = nearestZone(state.me);
+    if (nz.d < 2500) { state.zone = nz.name; state.manual = true; focusOn(state.me, 17); }
+    else { toast('지금은 행사장에서 멀리 있어요'); focusOn(ZONES[state.zone].center, ZONES[state.zone].zoom); }
+
+    sheetBody.scrollTop = 0;
+    return render();
+  }
+  if (!prev || dist(prev, state.me) > 15) render();
+}
+function startLocate() {
+  if (simMe) { const [la, lo] = simMe.split(',').map(Number); return onPosition(la, lo, true); }
+  if (state.watching && state.me) { const nz = nearestZone(state.me); if (nz.d < 2500) { state.zone = nz.name; focusOn(state.me, 17); } sheetBody.scrollTop = 0; return render(); }
+  if (!navigator.geolocation) return toast('이 브라우저에서는 위치를 쓸 수 없어요');
+  toast('내 위치를 찾고 있어요');
+  navigator.geolocation.getCurrentPosition(p => {
+    onPosition(p.coords.latitude, p.coords.longitude, true);
+    if (!state.watching) { state.watching = true; navigator.geolocation.watchPosition(q => onPosition(q.coords.latitude, q.coords.longitude, false), () => {}, { enableHighAccuracy: true, maximumAge: 5000 }); }
+  }, () => toast('위치 권한을 허용하면 가까운 곳을 찾아드려요'), { enableHighAccuracy: true, timeout: 10000 });
+}
+
+/* ===== 화면 ===== */
+function compute() {
+  const z = ZONES[state.zone];
+  const useMe = !!state.me && dist(state.me, z.center) < 3000;
+  const base = useMe ? state.me : z.center;
+  const mk = (type, r, st, name, id) => { const lat = parseFloat(r['위도']), lon = parseFloat(r['경도']); return { type, r, st, name, key: type + ':' + (id || name + lat), lat, lon, d: dist(base, [lat, lon]) }; };
+  const inZone = arr => arr.filter(r => r['구역'] === state.zone && valid(r));
+  const coffee = inZone(state.stores).map(r => mk('coffee', r, storeState(r), r['매장명'], r['매장ID'])).sort((a, b) => a.st.order - b.st.order || a.d - b.d);
+  const toilet = inZone(state.toilets).map(r => mk('toilet', r, toiletState(r), r['이름'])).sort((a, b) => (a.st.off - b.st.off) || a.d - b.d);
+  const pl = inZone(state.places).map(r => mk(r['분류'] === '편의점' ? 'cvs' : 'food', r, placeState(r), r['이름'])).sort((a, b) => (a.st.off - b.st.off) || a.d - b.d);
+  let nearAll = null;
+  if (useMe) {
+    const pick = list => list.filter(it => !it.st.off).sort((a, b) => a.d - b.d)[0];
+    const plAll = state.places.filter(valid).map(r => mk(r['분류'] === '편의점' ? 'cvs' : 'food', r, placeState(r), r['이름']));
+    nearAll = { coffee: pick(state.stores.filter(valid).map(r => mk('coffee', r, storeState(r), r['매장명'], r['매장ID']))), toilet: pick(state.toilets.filter(valid).map(r => mk('toilet', r, toiletState(r), r['이름']))), cvs: pick(plAll.filter(p => p.type === 'cvs')), food: pick(plAll.filter(p => p.type === 'food')) };
+  }
+  return { z, useMe, base, nearAll, baseLabel: useMe ? '내 위치' : z.from, lists: { coffee, toilet, cvs: pl.filter(p => p.type === 'cvs'), food: pl.filter(p => p.type === 'food') } };
+}
+function rowHtml(it, opt) {
+  const T = TYPE[it.type];
+  const sub = [];
+  if (it.st.label) sub.push('<span class="badge ' + (it.st.tone || '') + '">' + esc(it.st.label) + '</span>');
+  if (it.type === 'coffee') sub.push(esc(it.r['품목']) + (it.r['총수량'] ? ' ' + esc(it.r['총수량']) : ''));
+  if (it.type === 'toilet') { if (it.r['우선'] === 'Y') sub.push('<span class="badge key">주요</span>'); sub.push(esc(TOILET_KIND[it.r['구분']] || it.r['구분'] || '')); }
+  if (it.type === 'food') sub.push(esc(it.r['분류']));
+  return '<button type="button" aria-haspopup="dialog" class="row' + (it.st.off ? ' off' : '') + '" data-key="' + esc(it.key) + '">'
+    + '<span class="ic ' + it.type + '">' + ico(T.icon, 20) + '</span>'
+    + '<span class="tx">' + (opt && opt.label ? '<span class="lb">' + T.label + (opt.zoneTag ? ' (' + esc(opt.zoneTag) + ')' : '') + '</span>' : '') + '<span class="nm">' + esc(it.name) + '</span><span class="sb">' + sub.join('') + '</span>' + snippetHtml(it) + '</span>'
+    + '<span class="rt"><b>' + fmtDist(it.d) + '</b><small>' + walkMin(it.d) + '</small></span>'
+    + '<span class="chev">' + ico('chev', 18) + '</span></button>';
+}
+// 목록과 핀이 새로 만들어져도 같은 항목과 같은 목록 위치로 돌아간다.
+function focusTarget(el) {
+  if (!el) return null;
+  if (el.dataset.key) {
+    const group = el.closest('.nearcard') ? '.nearcard ' : '#sheetBody > ';
+    return group + '.row[data-key="' + CSS.escape(el.dataset.key) + '"]';
+  }
+  if (el.dataset.layer) return '[data-layer="' + el.dataset.layer + '"]';
+  if (el.dataset.pin) return '[data-pin="' + CSS.escape(el.dataset.pin) + '"]';
+  if (el.dataset.code) return '[data-code="' + CSS.escape(el.dataset.code) + '"]';
+  if (el.matches('.d-act a')) return '.d-act a';
+  return el.id ? '#' + CSS.escape(el.id) : null;
+}
+let openerSelector, viewBeforeDetail;
+// 전체 목록은 유지하고 겹치는 지점만 지도에서 생략한다. 확대하면 다시 계산한다.
+function spacePins() {
+  const points = [];
+  const pins = pinLayer.getLayers().sort((a,b) => a.priority - b.priority);
+  for (const marker of pins) {
+    const point = map.latLngToLayerPoint(marker.getLatLng());
+    const hidden = map.getZoom() < 15 || (listing && points.some(other => other.distanceTo(point) < 40));
+    marker.getElement().hidden = hidden;
+    if (!hidden) points.push(point);
+  }
+}
+map.on('zoomend', spacePins);
+function render() {
+  const active = document.activeElement;
+  const previous = sheetBody.contains(active) || active.dataset.pin ? focusTarget(active) : null;
+  const D = state.data = compute();
+  document.querySelectorAll('.seg button').forEach(b => {
+    b.setAttribute('aria-pressed', b.classList.toggle('on', b.dataset.zone === state.zone));
+  });
+
+  updateHome(D);
+  /* 핀 */
+  pinLayer.clearLayers();
+  for (const type of showTypes().reverse()) {
+    if (listing ? !state.layers[type] : !['toilet','cvs'].includes(type)) continue;
+    const T = TYPE[type];
+    D.lists[type].forEach(it => {
+      if (!listing && it.key !== closest(D,type)?.key && state.selected !== it.key) return;
+      const cls = ['mk', type, it.st.off ? 'off' : '', it.st.unk ? 'unk' : '', it.st.key === 'check' ? 'check' : '', state.selected === it.key ? 'sel' : ''].join(' ');
+      const m = L.marker([it.lat, it.lon], { zIndexOffset: (type === 'coffee' ? 600 : type === 'toilet' ? (it.r['우선'] === 'Y' ? 380 : 300) : 0) + (state.selected === it.key ? 1000 : 0) - (it.st.off ? 400 : 0), icon: L.divIcon({ className: '', html: '<div class="' + cls + '">' + ico(T.icon, T.isz, 2.2) + (latestSnippet(it.key) ? '<i class="cdot"></i>' : '') + '</div>', iconSize: [T.size, T.size], iconAnchor: [T.size / 2, T.size / 2] }) });
+      m.priority = state.selected === it.key ? -1 : it.d + (it.st.off ? 100000 : 0);
+      m.addTo(pinLayer);
+      const pin = m.getElement();
+      pin.dataset.pin = it.key;
+      pin.setAttribute('aria-label', T.label + ' ' + it.name);
+      pin.setAttribute('aria-haspopup', 'dialog');
+      // 중복된 지도 핀은 탭 순서에서 빼고 목록의 버튼으로 탐색한다.
+      pin.tabIndex = -1;
+      m.on('click', () => select(it.key, pin));
+      pin.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(it.key, pin); }
+      });
+    });
+  }
+
+  spacePins();
+  let html = '';
+  /* 종류 고르기 */
+  html += '<div class="chips">';
+  for (const type of showTypes()) {
+    const n = D.lists[type].length;
+    html += '<button class="chip' + (state.layers[type] ? ' on' : '') + '" aria-pressed="' + state.layers[type] + '" data-layer="' + type + '">' + ico(TYPE[type].icon, 16) + TYPE[type].label + ' <b>' + n + '</b></button>';
+  }
+  html += '</div>';
+
+  html += '<p class="basis">' + esc(D.baseLabel) + '에서 직선거리 기준 · 도보 시간은 예상치예요.<br>' + hoursNotice + '</p>';
+  if (!showTypes().some(t => state.layers[t])) html += '<p class="empty">찾으실 시설을 선택해 주세요.</p>';
+  /* 목록 */
+  const submitLink = CONFIG.submitFormUrl ? ' <a class="link" target="_blank" rel="noopener" href="' + esc(CONFIG.submitFormUrl) + '">선결제 알려주기</a>' : '';
+  for (const type of showTypes()) {
+    if (!state.layers[type]) continue;
+    const arr = D.lists[type];
+    const off = arr.filter(it => it.st.off).length;
+    const count = '전체 ' + arr.length + '곳 중 ' + off + (type === 'coffee' ? '곳 소진·종료' : '곳 닫힘');
+    html += '<div class="sec"><span>' + TYPE[type].label + '</span><span class="cnt">' + count + '</span></div>';
+    if (!arr.length) { html += '<div class="empty">' + (type === 'coffee' ? '아직 등록된 선결제가 없어요. 매장에 전화로 확인한 곳만 올려요.' + submitLink : '등록된 곳이 없어요.') + '</div>'; continue; }
+    const lim = state.expanded[type] ? arr.length : CONFIG.listInitial;
+    arr.slice(0, lim).forEach(it => { html += rowHtml(it); });
+    if (arr.length > lim) html += '<button class="more" data-more="' + type + '">' + (arr.length - lim) + '곳 더 보기</button>';
+    if (type === 'coffee' && submitLink) html += '<div class="empty">직접 선결제했다면 알려주세요. 매장에 확인하고 올릴게요.' + submitLink + '</div>';
+  }
+  const maker = CONFIG.makerName ? '<div class="maker">만든 이: ' + (CONFIG.makerUrl ? '<a class="link" id="makerLink" target="_blank" rel="noopener" href="' + esc(CONFIG.makerUrl) + '">' + esc(CONFIG.makerName) + '</a>' : esc(CONFIG.makerName)) + '</div>' : '';
+  html += '<footer>' + maker
+    + '현장 제보는 참가자가 남긴 글이라 실제와 다를 수 있어요.<br>'
+    + (coffeeOn() ? '선결제는 매장에 전화로 확인한 곳만 올려요. 남은 수량 대신 상태와 마지막 확인 시각을 알려드려요.<br>' : '')
+    + '화장실 정보 출처: 서울시 공중화장실 위치정보, 서울교통공사 역사공중화장실정보(공공데이터포털).<br>'
+    + '편의점은 주변 매장을 모두 표시했어요. 식당과 카페는 카카오맵에 적힌 12월 23일 영업 시간 기준으로 가까운 순서이고 추천이 아니에요.<br>'
+    + '거리는 직선 기준이라 실제로 걷는 거리와 다를 수 있어요.<br>'
+    + '위치 출처: 카카오맵, OpenStreetMap.</footer>';
+  const keepScroll = sheetBody.scrollTop;
+  sheetBody.innerHTML = html;
+  sheetBody.scrollTop = keepScroll;
+  if (previous) {
+    const target = document.querySelector(previous);
+    if (target) target.focus({ preventScroll:true });
+    else $('schedule').focus();
+  }
+  sheetBody.querySelectorAll('.row[data-key]').forEach(el => el.addEventListener('click', () => select(el.dataset.key, el)));
+  sheetBody.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { state.layers[b.dataset.layer] = !state.layers[b.dataset.layer]; render(); }));
+  sheetBody.querySelectorAll('[data-more]').forEach(b => b.addEventListener('click', () => {
+    const next = state.data.lists[b.dataset.more][CONFIG.listInitial];
+    state.expanded[b.dataset.more] = true;
+    render();
+    if (next) sheetBody.querySelector(':scope > .row[data-key="' + CSS.escape(next.key) + '"]')?.focus();
+  }));
+  $('nearBtn')?.addEventListener('click', startLocate);
+  const ml = $('makerLink');
+  if (ml) ml.addEventListener('click', () => { if (CONFIG.reportEndpoint && navigator.sendBeacon) navigator.sendBeacon(CONFIG.reportEndpoint, JSON.stringify({ kind: 'maker_click' })); });
+  if (state.selected) renderDetail();
+  updateCourse();
+}
+function findItem(key) { const D = state.data; if (!D) return null; for (const t of Object.keys(D.lists)) { const f = D.lists[t].find(it => it.key === key); if (f) return f; } return null; }
+function select(key, opener) {
+  openerSelector = focusTarget(opener);
+  viewBeforeDetail = { autoFit, center:map.getCenter(), zoom:map.getZoom(), zone:state.zone };
+  state.selected = key;
+  let it = findItem(key);
+  if (!it) { const keep = state.zone; for (const z of Object.keys(ZONES)) { if (z === keep) continue; state.zone = z; state.data = compute(); it = findItem(key); if (it) { state.manual = true; break; } } if (!it) { state.zone = keep; state.data = compute(); } }
+  if (!it) return closeDetail();
+  if (!state.layers[it.type]) state.layers[it.type] = true;
+  render();
+  setModal(true);
+  detail.scrollTop = 0;
+  $('dClose').focus({ preventScroll:true });
+  focusOn([it.lat, it.lon], Math.max(map.getZoom(), 17));
+}
+function setModal(open) {
+  $('dismiss').hidden = !open;
+  detail.inert = !open;
+  detail.classList.toggle('open', open);
+  for (const id of ['map','top','home','sheet','course']) $(id).inert = open;
+}
+detail.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); closeDetail(); return; }
+  if (e.key !== 'Tab') return;
+  const items = detail.querySelectorAll('button:enabled, input:enabled, a[href]');
+  const first = items[0], last = items[items.length - 1];
+  if (e.target === (e.shiftKey ? first : last)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  }
+});
+function closeDetail() {
+  state.selected = null;
+  setModal(false);
+  if (viewBeforeDetail?.zone === state.zone) { if (viewBeforeDetail.autoFit) fitCourse(); else focusOn(viewBeforeDetail.center, viewBeforeDetail.zoom); }
+  render();
+  const target = openerSelector && document.querySelector(openerSelector);
+  (target && !target.hidden ? target : $('schedule')).focus();
+  openerSelector = null;
+}
+function renderDetail() {
+  const it = findItem(state.selected);
+  if (!it) return closeDetail();
+  const D = state.data, r = it.r, kv = [];
+  kv.push(['거리', esc(D.baseLabel) + '에서 ' + fmtDist(it.d) + ', ' + walkMin(it.d)]);
+  if (it.type === 'coffee') {
+    kv.push(['품목', esc(r['품목']) + (r['총수량'] ? ' ' + esc(r['총수량']) : '')]);
+    if (r['수령방법']) kv.push(['받는 법', esc(r['수령방법'])]);
+    kv.push(['받는 시간', esc(r['수령시작'] || '') + '~' + esc(r['수령종료'] || CONFIG.pickupDeadline)]);
+    if (r['결제자']) kv.push(['선결제', esc(r['결제자'])]);
+    if (r['확인시각']) kv.push(['마지막 확인', esc(r['확인시각'])]);
+  } else if (it.type === 'toilet') {
+    kv.push(['구분', esc(TOILET_KIND[r['구분']] || r['구분'])]);
+    if (r['개방종료']) kv.push(['개방 시간', esc(is24(r['개방종료']) ? '24시간' : (r['개방시작'] ? r['개방시작'] + '~' + r['개방종료'] : r['개방종료'] + '까지'))]);
+    if (r['칸수']) kv.push(['칸 수', esc(r['칸수'])]);
+    if (publicNote(r['위치메모'])) kv.push(['위치', esc(publicNote(r['위치메모']))]);
+    if (r['성별분리']) kv.push(['성별 분리', esc(r['성별분리'])]);
+  } else {
+    if (r['영업종료']) kv.push(['영업 시간', is24(r['영업종료']) ? '24시간' : esc(r['영업시작']) + '~' + esc(r['영업종료'])]);
+    if (r['라스트오더']) kv.push(['주문 마감', esc(r['라스트오더'])]);
+  }
+  if (r['주소']) kv.push(['주소', esc(r['주소'])]);
+  if (publicNote(r['메모'])) kv.push(['메모', esc(publicNote(r['메모']))]);
+  let rep = '';
+  const cms = commentsFor(it.key);
+  if (cms.length || commentsOn()) {
+    rep += '<div class="cm"><div class="cm-h">현장 제보<small>최근 ' + Math.round(CONFIG.commentWindowMin / 60) + '시간</small></div>';
+    rep += cms.length
+      ? '<div class="cm-list">' + cms.slice(0, 5).map(c => '<div class="cm-i"><span>' + esc(c.text) + (c.pending ? '<em>공개 대기 중</em>' : '') + '</span><small>' + fmtAgo(c.ms) + '</small></div>').join('') + '</div>'
+      : '<div class="cm-empty">아직 제보가 없어요.' + (canWrite() ? ' 처음으로 알려주세요.' : '') + '</div>';
+    if (canWrite()) {
+      const cool = commentCooling(it.key) ? ' disabled' : '';
+      const ps = PRESETS[it.type].filter(([code]) => !(it.type === 'coffee' && (code === 'sold' || code === 'avail') && !it.st.live));
+      rep += '<div class="cm-presets">' + ps.map(([code, label]) => '<button class="pchip" data-code="' + code + '"' + cool + '>' + label + '</button>').join('') + '</div>';
+      if (CONFIG.freeText) rep += '<label class="cm-label" for="cmInput">현장 제보 직접 쓰기 (2~40자)</label><div class="cm-free"><input id="cmInput" maxlength="40" placeholder="직접 쓰기 (40자까지)" autocomplete="off"' + cool + '><button id="cmSend"' + cool + '>보내기</button></div>'
+        + (cool ? '<p class="cm-note">방금 알려주셨어요. ' + CONFIG.commentCooldownMin + '분 뒤에 다시 알릴 수 있어요.</p>' : CONFIG.freeTextNeedsApproval ? '<p class="cm-note">직접 쓴 글은 바로 공개되지 않아요.</p>' : '');
+    }
+    rep += '</div>';
+  }
+  const focused = detail.contains(document.activeElement) ? focusTarget(document.activeElement) : null;
+  const oldInp = $('cmInput');
+  const keep = oldInp && !detail.inert && !state.clearInput ? oldInp.value : null;
+  state.clearInput = false;
+  detail.innerHTML = '<button class="d-close" id="dClose" aria-label="닫기">' + ico('x', 18, 2.4) + '</button>'
+    + '<div class="d-cat">' + TYPE[it.type].label + '</div><div class="d-name" id="detailName">' + esc(it.name) + '</div>'
+    + (it.st.label ? '<div class="d-badges"><span class="badge ' + (it.st.tone || '') + '">' + esc(it.st.label) + '</span></div>' : '')
+    + (it.st.note ? '<div class="d-note">' + esc(it.st.note) + '</div>' : '')
+    + kv.map(([k, v]) => '<div class="kv"><span>' + k + '</span><span>' + v + '</span></div>').join('')
+    + '<p class="basis">' + hoursNotice + '</p>'
+    + '<div class="d-act"><a class="cta" target="_blank" rel="noopener" href="' + routeLink(it.name, it.lat, it.lon) + '">' + ico('nav', 18) + '카카오맵으로 길찾기</a></div>' + rep;
+  $('dClose').addEventListener('click', closeDetail);
+  detail.querySelectorAll('.pchip').forEach(b => b.addEventListener('click', () => sendComment(it, b.dataset.code, b.textContent)));
+  const inp = $('cmInput'), snd = $('cmSend');
+  if (inp && keep !== null) inp.value = keep;
+  if (snd) {
+    const validate = () => { snd.disabled = inp.disabled || inp.value.trim().length < 2; };
+    const submit = () => { validate(); if (!snd.disabled) sendComment(it, 'free', inp.value); };
+    validate();
+    inp.addEventListener('input', validate);
+    snd.addEventListener('click', submit);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) submit(); });
+  }
+  if (focused) (detail.querySelector(focused + ':not(:disabled)') || $('dClose')).focus({ preventScroll:true });
+}
+function goZone(zone, manual) {
+  toggleSchedule(false);
+  state.zone = zone; if (manual) { state.manual = true; $('schedule').focus(); }
+  if (state.selected) closeDetail(); else render();
+  sheetBody.scrollTop = 0;
+  const z = ZONES[zone];
+  if (!manual && !listing && !state.data.useMe) fitCourse();
+  else focusOn(state.data.useMe ? state.me : z.center, listing ? z.zoom : 17);
+}
+async function refresh() {
+  let [s, t, p] = await Promise.all([load(CONFIG.storesCsv, FALLBACK_STORES, 0, okStores), load(CONFIG.toiletsCsv, FALLBACK_TOILETS, CONFIG.slowRefreshSec, okPlaces), load(CONFIG.placesCsv, FALLBACK_PLACES, CONFIG.slowRefreshSec, okPlaces)]);
+  s = fixStores(s.map(r => ({ ...r }))); t = t.map(r => fixRow({ ...r })); p = p.map(r => fixRow({ ...r }));
+  state.stores = DEMO ? DEMO_STORES.concat(s) : s;
+  state.toilets = t.length ? t : FALLBACK_TOILETS;
+  state.places = p.length ? p : FALLBACK_PLACES;
+  const cRows = await load(CONFIG.commentsCsv, [], 0, okComments);
+  state.comments = cRows.map(c => ({ ms: Number(c['ms']), key: c['장소키'], text: c['내용'] })).filter(c => c.key && c.text && isFinite(c.ms));
+  if (DEMO) {
+    const t0 = FALLBACK_TOILETS.find(x => x['구역'] === '신촌'), n = Date.now();
+    state.comments = state.comments.concat([
+      { ms: n - 4 * 60000, key: 'toilet:' + t0['이름'] + parseFloat(t0['위도']), text: '화장지가 없어요' },
+      { ms: n - 21 * 60000, key: 'toilet:' + t0['이름'] + parseFloat(t0['위도']), text: '줄이 길어요' },
+      { ms: n - 7 * 60000, key: 'coffee:T2', text: '커피 떨어졌어요' },
+      { ms: n - 9 * 60000, key: 'coffee:T2', text: '커피 떨어졌어요' },
+    ]);
+  }
+  if (!state.manual && state.zone !== autoZone()) return goZone(autoZone(), false);
+  render();
+}
+
+$('locFab').addEventListener('click', startLocate);
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => goZone(b.dataset.zone, true)));
+$('dismiss').addEventListener('click', closeDetail);
+state.toilets = FALLBACK_TOILETS; state.places = FALLBACK_PLACES;
+
+goZone(state.zone, false);
+refresh().then(() => { if (simMe) startLocate(); });
+setInterval(refresh, CONFIG.refreshSec * 1000);
+</script>
+</body>
+</html>
