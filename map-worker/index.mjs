@@ -1,8 +1,5 @@
 import jpeg from 'jpeg-js'
-const minute=60000, day=1440*minute;
-const hubs=['신촌역','연세로','광흥창역','국회의사당역','여의도역'];
-const areas=['서울 서북권','서울 서남권','서울 도심권','서울 동북권','서울 동남권','경기 북부','경기 남부','인천'];
-const issues=['개인정보 요구','허위 정보','금전 피해 우려','부적절한 연락'];
+const minute=60000
 const allowed=(v,a)=>{check(a.includes(v),400);return v}
 const check=(ok,status=409)=>{if(!ok)throw new Error(String(status))}
 const id=()=>crypto.randomUUID()
@@ -36,12 +33,13 @@ async function available(){
     r['상태']==='가능'&&!r['수령시작']&&r['수령종료']==='19:00'&&!(+r['소진제보수']>0)
 }
 const privileged=['review','adjust','photo','moderate']
+const operations=new Set(['list','cup','undo',...privileged])
 export default {async fetch(req,env,ctx){
   const url=new URL(req.url)
   if(!url.pathname.startsWith('/map/api/'))return env.ASSETS.fetch(req)
   if(req.method!=='POST'||url.origin!=='https://naeil.me'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json')return json({},403)
   const op=url.pathname.slice('/map/api/'.length)
-  if(!/^[a-z]+$/.test(op))return json({},404)
+  if(!operations.has(op))return json({},404)
   if(+req.headers.get('content-length')>720000)return json({},413)
   const authorization=req.headers.get('authorization')
   let who='guest'
@@ -110,21 +108,17 @@ export class Field extends DurableObject {
   prune(t){
     for (const {id} of this.db.exec('SELECT id FROM photo WHERE exp<=?',t).toArray()) {
       const row=this.get(id)
-      if(row?.proof==='pending'){row.proof='expired';this.put('post',row)}
+      // Older non-receipt records remain inaccessible until normal expiry.
       if(row?.item&&row.state==='pending'){row.state='expired';this.put('cup',row)}
     }
     this.db.exec('DELETE FROM photo WHERE exp<=?',t)
     this.db.exec('DELETE FROM record WHERE exp<=?',t)
-    for(const r of this.all('post')){
-      if(r.state==='held'&&t>=r.until)this.release(r)
-      if(r.type==='ride'&&r.depart<=t&&r.state==='open'){r.state='closed';this.put('post',r)}
-    }
   }
-  release(r){r.state='open';r.partner=null;r.until=null;r.chat=[];r.room=id();this.put('post',r)}
   async alarm(){this.end=Date.parse(END);const now=Date.now();this.prune(now);if(now<this.end)await this.ctx.storage.setAlarm(Math.min(this.end,now+60000))}
   async fetch(req){
     try{
       const op=new URL(req.url).pathname.slice('/map/api/'.length)
+      check(operations.has(op),404)
       const raw=await req.text();check(raw.length<=720000,413)
       let a;try{a=JSON.parse(raw)}catch{throw Error('400')}
       check(a&&typeof a==='object',400)
@@ -149,39 +143,37 @@ export class Field extends DurableObject {
     const mine=entries.find(c=>c.user===user)
     return {item,total:row.total,name:row.name,count:row.count,at:row.at,used,left:Math.max(0,row.count-used),mine:mine?.id,state:mine?.state}
   }
-  visible(r,u){
-    const own=u===r.owner, joined=r.people.includes(u), donor=r.partner===u
-    const can=r.type==='ride'?(own||joined)&&r.people.length>0:(own||donor)&&!!r.partner
-    const active=!['cancelled','received'].includes(r.state)
-    return {id:r.id,type:r.type,area:r.area,hub:r.hub,depart:r.depart,count:r.count,amount:r.amount,state:r.state,
-      seats:1+r.people.length,own,joined,donor,until:r.until,proof:r.proof,can:can&&active,
-      room:can&&active?r.room:undefined,chat:can&&active?r.chat.map(c=>({mine:c.by===u,text:c.text,time:c.time})):undefined}
-  }
   handle(op,a,u,admin,t){
-    if(['review','adjust','photo','moderate'].includes(op)){
+    if(privileged.includes(op)){
       check(admin,403)
-      if(op==='review')return json({stock:[this.baseline()],cups:this.all('cup').map(({id,item,state,time})=>({id,item,state,time})),reports:this.all('flag').map(({post,reason})=>({post,reason})),proofs:this.all('post').filter(r=>r.proof).map(r=>({id:r.id,state:r.proof})),photos:this.db.exec('SELECT id FROM photo').toArray().map(x=>x.id)})
+      if(op==='review'){
+        const cups=this.all('cup').map(({id,item,state,time})=>({id,item,state,time}))
+        const photos=this.db.exec("SELECT photo.id AS id FROM photo JOIN record USING(id) WHERE record.type='cup'").toArray().map(x=>x.id)
+        return json({stock:[this.inventory(product.id)],cups,photos})
+      }
       if(op==='photo'){
+        check(this.get(a.id)?.item===product.id&&this.get(a.id)?.state==='pending',404)
         const data=this.db.exec('SELECT data FROM photo WHERE id=?',a.id).toArray()[0]?.data
         check(data,404);return new Response(data,{headers:{...headers,'content-type':'image/jpeg'}})
       }
       if(op==='adjust'){
         const item=[product].find(x=>x.id===a.item);check(item,400)
         const prior=this.get('stock:'+item.id)
-        check(Number.isInteger(a.count)&&a.count>=0&&a.count<=item.total&&Number.isSafeInteger(a.at)&&a.at<=t&&a.at>(prior?.at??0),400)
-        this.put('stock',{id:'stock:'+item.id,item:item.id,name:item.name,count:a.count,at:a.at,total:item.total})
+        const at=a.at==='now'?t:a.at
+        check(Number.isInteger(a.count)&&a.count>=0&&a.count<=item.total&&Number.isSafeInteger(at)&&at<=t&&at>(prior?.at??0),400)
+        check(a.priorAt===(prior?.at??0),409)
+        this.put('stock',{id:'stock:'+item.id,item:item.id,name:item.name,count:a.count,at,total:item.total})
         return json(this.inventory(item.id))
       }
-      const entry=this.get(a.id);check(entry&&(entry.item||entry.type),404)
-      if(a.action==='hide'){check(entry.type);entry.hidden=true;entry.chat=[];this.put('post',entry);return json(true)}
+      const entry=this.get(a.id);check(entry?.item===product.id&&entry.state,404)
       const status=allowed(a.action,['approved','rejected'])
-      if(entry.item){check(entry.id===a.id&&entry.state);check(['pending','expired'].includes(entry.state));entry.state=status;this.put('cup',entry)}
-      else{check(entry.proof==='pending');entry.proof=status;this.put('post',entry)}
+      check(entry.state==='pending'||(entry.state==='expired'&&status==='rejected'))
+      entry.state=status;this.put('cup',entry)
       this.db.exec('DELETE FROM photo WHERE id=?',a.id)
       return json(true)
     }
     check(u,401)
-    if(op==='list')return json({hubs,areas,issues,time:t,posts:this.all('post').filter(r=>!r.hidden&&(!['received','cancelled','closed'].includes(r.state)||r.owner===u||r.partner===u||r.people.includes(u))).map(r=>this.visible(r,u)),stock:[this.baseline()].map(s=>this.inventory(s.item,u))})
+    if(op==='list')return json({time:t,stock:[this.inventory(product.id,u)]})
     const quota=this.get('quota:'+u)||{id:'quota:'+u,since:t,n:0}
     check(++quota.n<=60,429);this.put('quota',quota,quota.since+minute)
     if(op==='cup'){
@@ -200,37 +192,6 @@ export class Field extends DurableObject {
       c.state='cancelled';this.put('cup',c);this.db.exec('DELETE FROM photo WHERE id=?',c.id)
       return json(this.inventory(c.item,u))
     }
-    if(op==='create'){
-      const type=allowed(a.type,['ride','fund'])
-      check(!this.all('post').some(r=>r.owner===u&&r.type===type&&['open','held','sent'].includes(r.state)))
-      const r={id:id(),owner:u,type,state:'open',count:allowed(a.count,[1,2,3,4]),area:allowed(a.area,areas),people:[],chat:[]}
-      if(type==='ride'){
-        r.hub=allowed(a.hub,hubs);check(a.count>=2&&Number.isSafeInteger(a.depart)&&a.depart>t&&a.depart<=Math.min(t+day,this.end),400);r.depart=a.depart
-      }else{check(Number.isInteger(a.amount)&&a.amount>=1&&a.amount<=200000,400);r.amount=a.amount}
-      this.put('post',r);return json(this.visible(r,u))
-    }
-    const r=this.get(a.id);check(r?.type&&!r.hidden,404)
-    if(op==='flag'){this.put('flag',{id:'flag:'+r.id+':'+u,post:r.id,reason:allowed(a.reason,issues)});return json(true)}
-    const {own,joined,donor,can}=this.visible(r,u)
-    if(op==='chat'){
-      check(can,403);check(a.room===r.room);check(typeof a.text==='string'&&a.text.trim()&&a.text.length<=240&&r.chat.length<80,400)
-      r.chat.push({by:u,text:a.text.trim(),time:t})
-    }else if(op==='proof'){
-      check(own&&r.type==='fund'&&['open','held'].includes(r.state)&&(!r.proof||['expired','rejected'].includes(r.proof)),403)
-      this.db.exec('INSERT INTO photo VALUES (?,?,?)',r.id,clean(a.photo),Math.min(t+6*60*minute,this.end));r.proof='pending'
-    }else if(op==='cancel'&&own){
-      check(['open','held','closed'].includes(r.state));r.state='cancelled';r.chat=[];r.room=id();r.proof=null;this.db.exec('DELETE FROM photo WHERE id=?',r.id)
-    }else if(r.type==='ride'){
-      if(op==='join'){check(!own&&!joined&&r.state==='open'&&1+r.people.length<r.count);r.people.push(u);r.chat=[];r.room=id()}
-      else if(op==='leave'){check(joined,403);r.people=r.people.filter(x=>x!==u);r.chat=[];r.room=id()}
-      else if(op==='close'){check(own&&r.state==='open',403);r.state='closed'}
-      else throw Error('400')
-    }else if(op==='hold'){
-      check(!own&&r.state==='open'&&!this.all('post').some(p=>p.partner===u&&p.state==='held'));r.partner=u;r.room=id();r.state='held';r.until=t+15*minute
-    }else if(op==='release'){check(donor&&r.state==='held',403);this.release(r)}
-    else if(op==='sent'){check(donor&&r.state==='held',403);check(a.room===r.room);r.state='sent';r.until=null}
-    else if(op==='receive'){check(own&&r.state==='sent',403);r.state='received';r.chat=[];r.room=id()}
-    else throw Error('400')
-    this.put('post',r);return json(this.visible(r,u))
+    throw Error('404')
   }
 }

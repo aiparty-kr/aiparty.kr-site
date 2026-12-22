@@ -153,3 +153,16 @@ test('an account without a confirmed email is not let through', async () => {
   assert.equal(app.element('login-panel').hidden, false);
   assert.equal(app.element('auth-message').isError, true);
 });
+
+test('map sign-in uses the new name and keeps the map destination across providers', async () => {
+  for (const provider of ['kakao', 'google']) {
+    const app = await setup({ url: 'https://naeil.me/auth/?next=%2Fmap%2F' });
+    assert.equal(app.element('auth-title').textContent, '내일 로그인');
+    assert.equal(app.element('auth-extra').hidden, true);
+    await app.social(provider);
+    const [, payload] = app.calls.at(-1);
+    assert.equal(new URL(payload.options.redirectTo).searchParams.get('next'), '/map/');
+  }
+  const regular = await setup();
+  assert.equal(regular.element('auth-extra').hidden, false);
+});

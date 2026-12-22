@@ -9,7 +9,8 @@ function clear(){if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;q('out'
 async function api(op,a={}){
  const key=(await supabase.auth.getSession()).data.session?.access_token;if(!key)throw Error('관리자 로그인이 필요합니다.');
  let r=await fetch('/map/api/'+op,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(a),cache:'no-store'});
- if(!r.ok)throw Error('검토 권한과 대상 상태를 확인해 주세요.');
+ if(r.status===409)throw Error('저장된 정보가 바뀌었습니다. 새로고침 후 확인해 주세요.')
+ if(!r.ok)throw Error('검토 권한과 대상 상태를 확인해 주세요.')
  return op==='photo'?r.blob():r.json()
 }
 function add(t,text='',parent=q('out')){let n=document.createElement(t);n.textContent=text;parent.append(n);return n}
@@ -20,15 +21,30 @@ async function refresh(){
  clear();const d=await api('review');q('login').hidden=true;q('status').textContent='';
  button('새로고침',refresh);button('나가기',logout);
  add('h2','매장 확인 수량')
+ add('p','매장에서 확인한 잔량을 입력하세요. 확인 시각 이후의 수령 신고만 새로 차감합니다.')
  for(const s of d.stock){
-  const row=add('article');add('p',s.item+' · '+s.name+' · '+(s.at?s.count+'잔':'확인 시각 없음')+' / 총 '+s.total+'잔',row);
-  const n=add('input','',row);n.type='number';n.value=s.count;n.min=0;n.max=s.total;
-  const at=add('input','',row);at.type='datetime-local';at.value=new Date(Date.now()+32400000).toISOString().slice(0,16);
-  button('한국 시각 기준 보정',async()=>{await api('adjust',{item:s.item,count:Number(n.value),at:Date.parse(at.value+':00+09:00')});await refresh()},row)
+  const row=add('article')
+  add('h3',s.name+' · 예상 '+s.left+'잔',row)
+  const stamp=t=>new Date(t+32400000).toISOString().slice(0,16)
+  add('p',s.at?stamp(s.at).replace('T',' ')+' 확인 · '+s.count+'잔':'매장 확인 전 · 등록 '+s.total+'잔',row)
+  const n=add('input','',row);n.type='number';n.required=true;n.min=0;n.max=s.total;n.placeholder='남은 잔 수';n.setAttribute('aria-label','매장 확인 잔량')
+  const at=add('input','',row);at.type='datetime-local';at.required=true;at.value=stamp(Date.now());at.setAttribute('aria-label','확인 시각 (한국 시간)')
+  async function adjust(count,time){
+   await api('adjust',{item:s.item,count,at:time,priorAt:s.at});await refresh()
+  }
+  button('확인한 잔량 저장',async()=>{
+   if(!n.reportValidity()||!at.reportValidity())return
+   const count=Number(n.value),time=Date.parse(at.value+':00+09:00')
+   if(!Number.isSafeInteger(time)||time>Date.now()||time<=s.at)throw Error('기존 확인 시각 이후부터 현재까지의 시각을 입력해 주세요.')
+   if(confirm(s.name+' 잔량을 '+count+'잔으로 기록할까요?'))await adjust(count,time)
+  },row)
+  if(!s.at||s.count!==0)button('소진 처리',async()=>{
+   if(confirm('매장에서 '+s.name+' 소진 연락을 받으셨나요? 현재 시각 기준 0잔으로 기록합니다.'))await adjust(0,'now')
+  },row)
  }
  add('h2','사진 검토')
- for(const x of [...d.cups,...d.proofs].filter(x=>['pending','expired'].includes(x.state))){
-  const row=add('article');add('p',(x.item||'탑승')+' · '+x.id.slice(0,8)+' · '+(x.state==='pending'?'대기':'사진 만료'),row)
+ for(const x of d.cups.filter(x=>['pending','expired'].includes(x.state))){
+  const row=add('article');add('p',x.item+' · '+x.id.slice(0,8)+' · '+(x.state==='pending'?'대기':'사진 만료'),row)
   if(d.photos.includes(x.id))button('비공개 사진 열기',async()=>{
     if(photoUrl)URL.revokeObjectURL(photoUrl);document.querySelectorAll('img').forEach(n=>n.remove());
     photoUrl=URL.createObjectURL(await api('photo',{id:x.id}));add('img','',row).src=photoUrl;
@@ -36,8 +52,6 @@ async function refresh(){
   if(x.state==='pending')button('승인',async()=>{await api('moderate',{id:x.id,action:'approved'});await refresh()},row)
   if(x.item||x.state==='pending')button('반려',async()=>{await api('moderate',{id:x.id,action:'rejected'});await refresh()},row)
  }
- add('h2','신고 검토')
- for(const x of d.reports){const row=add('article');add('p',x.reason+' · '+x.post.slice(0,8),row);button('공개 중지',async()=>{await api('moderate',{id:x.post,action:'hide'});await refresh()},row)}
 }
 supabase.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')logout()})
 try{await refresh()}catch(e){logout();q('status').textContent=e.message}
