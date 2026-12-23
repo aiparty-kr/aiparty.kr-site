@@ -466,11 +466,13 @@
   #planBody{overflow:auto;overscroll-behavior:contain;padding:0 18px 10px;word-break:keep-all}
   #planTitle{font-size:19px;margin:18px 0 6px}
   #planBody p{font-size:15px;line-height:1.5;margin:0 0 12px}
-  #planWindow{overflow:auto;border-radius:14px;max-height:46dvh;background:#edf1f5}
-  #planFrame{position:relative;overflow:hidden;aspect-ratio:550/640}
-  #planImg{position:absolute;max-width:none;height:auto;width:186.2%;top:-66.8%;left:-43.1%;cursor:zoom-in}
-  #planFrame.yeouido{aspect-ratio:518/646}
-  #planFrame.yeouido img{width:197.7%;left:-48.85%;top:-66.4%}
+  #assemblyTitle,#planTitle{font-family:"내일각","Pretendard Variable",sans-serif;font-weight:400;letter-spacing:-.025em}
+  #planWindow{overflow:auto}
+  #planWindow.enlarged{max-height:55dvh}
+  #planImg svg{display:block;width:100%;height:auto;cursor:zoom-in}
+  #planWindow.enlarged svg{cursor:zoom-out}
+  #planBody p{text-wrap:pretty}
+  #planBody .planCredit{font-size:14px;color:var(--t2);margin:0}
   .planControls{justify-content:center;}
   .planControls button{min-width:44px;color:var(--blue)}
   .planControls button:disabled{color:#a2a5aa}
@@ -502,7 +504,9 @@
   @media(max-width:355px){
     .assemblyHead{padding:7px 12px 4px}
     .assemblyHead h2{font-size:18px}
-    #planWindow{max-height:52dvh}
+    #planBody{padding:0 10px 8px}
+    #planTitle{margin:8px 0 4px;font-size:17px}
+    #planBody p{font-size:14px;margin-bottom:6px}
     .routeOpen #course{column-gap:6px}
     #scope{padding:0 8px}
     #scope,#south,#routeClose{font-size:13px}
@@ -547,16 +551,162 @@
   <button id="routeClose">닫기</button>
   <div class="routeSource"><button data-assembly aria-haspopup="dialog">집결지 안내 ›</button><a href="https://www.instagram.com/univ_suforum/p/DhRXLwbk2jc/?img_index=10" target="_blank" rel="noopener noreferrer">주최 측 동선 ↗</a><span>20:00~21:30</span></div>
 </div>
+<template id="sinchonPlan">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" role="img" aria-labelledby="sinchonTitle sinchonDesc" text-anchor="middle" font-family="Pretendard Variable, Pretendard, Apple SD Gothic Neo, sans-serif" letter-spacing="-.45">
+<title id="sinchonTitle">신촌역 연세로 집결지 약도</title>
+<desc id="sinchonDesc">위쪽 연대 정문 쪽 입구에서 첫 대열과 중앙 교차로가 이어집니다. 교차로 왼쪽 아래 스타광장 쪽, 오른쪽 위 명물거리 쪽에도 입구가 있습니다. 아래쪽 두 번째 대열 끝 무대는 신촌역 2·3번 출구 사이에 있습니다.</desc>
+<rect x="0" y="0" width="360" height="440" rx="0" fill="#fff" />
+<rect x="132" y="0" width="96" height="382" rx="0" fill="#e9edf2" />
+<rect x="3" y="5" width="52" height="47" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="62" y="5" width="62" height="47" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="3" y="60" width="121" height="39" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="3" y="107" width="47" height="41" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="57" y="107" width="67" height="41" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="3" y="156" width="121" height="43" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<text x="63.5" y="182.5" font-size="14" font-weight="650" fill="#525f70">부엉이산장</text>
+<rect x="236" y="5" width="121" height="35" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="236" y="48" width="73" height="43" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<text x="272.5" y="74.5" font-size="14" font-weight="650" fill="#525f70">다이소</text>
+<rect x="316" y="48" width="41" height="43" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="236" y="221" width="45" height="52" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="289" y="221" width="68" height="52" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="236" y="281" width="121" height="52" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="42" y="293" width="82" height="38" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<text x="83.0" y="317.0" font-size="14" font-weight="650" fill="#525f70">현대백화점</text>
+<path d="M-8 323 L52 277 L148 203 H209 L370 90 M0 218 H146 M0 345 L136 396 Q180 411 224 396 L360 345" fill="none" stroke="#e9edf2" stroke-width="26"/>
+<rect x="146" y="48" width="68" height="136" rx="4" fill="#1556ce" />
+<text x="180.0" y="123.0" font-size="20" font-weight="750" fill="#fff">대열</text>
+<rect x="146" y="224" width="68" height="116" rx="4" fill="#1556ce" />
+<text x="180.0" y="289.0" font-size="20" font-weight="750" fill="#fff">대열</text>
+<rect x="103" y="5" width="154" height="34" rx="8" fill="#fff" stroke="#1556ce" stroke-width="2"/>
+<text x="180.0" y="28" font-size="17" font-weight="760" fill="#1556ce">연대 정문 쪽 입구</text>
+<rect x="3" y="229" width="139" height="34" rx="8" fill="#fff" stroke="#1556ce" stroke-width="2"/>
+<text x="72.5" y="252" font-size="17" font-weight="760" fill="#1556ce">스타광장 쪽 입구</text>
+<rect x="218" y="143" width="139" height="34" rx="8" fill="#fff" stroke="#1556ce" stroke-width="2"/>
+<text x="287.5" y="166" font-size="17" font-weight="760" fill="#1556ce">명물거리 쪽 입구</text>
+<text x="180" y="210" font-size="16" font-weight="650" fill="#14181f">중앙 교차로</text>
+<rect x="122" y="345" width="116" height="32" rx="4" fill="#14181f" />
+<text x="180.0" y="368" font-size="20" font-weight="750" fill="#fff">무대</text>
+<path d="M0 345 L136 396 Q180 411 224 396 L360 345" fill="none" stroke="#8794a6" stroke-width="3"/>
+<circle cx="101" cy="375" r="12" fill="white" stroke="#505c6a" stroke-width="1.3"/>
+<text x="101" y="380.5" font-size="15" font-weight="650" fill="#14181f">1</text>
+<circle cx="151" cy="393" r="12" fill="white" stroke="#505c6a" stroke-width="1.3"/>
+<text x="151" y="398.5" font-size="15" font-weight="650" fill="#14181f">2</text>
+<circle cx="209" cy="393" r="12" fill="white" stroke="#505c6a" stroke-width="1.3"/>
+<text x="209" y="398.5" font-size="15" font-weight="650" fill="#14181f">3</text>
+<circle cx="259" cy="375" r="12" fill="white" stroke="#505c6a" stroke-width="1.3"/>
+<text x="259" y="380.5" font-size="15" font-weight="650" fill="#14181f">4</text>
+<circle cx="308" cy="406" r="12" fill="white" stroke="#505c6a" stroke-width="1.3"/>
+<text x="308" y="411.5" font-size="15" font-weight="650" fill="#14181f">5</text>
+<circle cx="257" cy="423" r="12" fill="white" stroke="#505c6a" stroke-width="1.3"/>
+<text x="257" y="428.5" font-size="15" font-weight="650" fill="#14181f">6</text>
+<circle cx="103" cy="423" r="12" fill="white" stroke="#505c6a" stroke-width="1.3"/>
+<text x="103" y="428.5" font-size="15" font-weight="650" fill="#14181f">7</text>
+<circle cx="52" cy="406" r="12" fill="white" stroke="#505c6a" stroke-width="1.3"/>
+<text x="52" y="411.5" font-size="15" font-weight="650" fill="#14181f">8</text>
+<text x="180" y="432" font-size="21" font-weight="780" fill="#14181f">신촌역</text>
+</svg>
+</template>
+<template id="yeouidoPlan">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" role="img" aria-labelledby="yeouidoTitle yeouidoDesc" text-anchor="middle" font-family="Pretendard Variable, Pretendard, Apple SD Gothic Neo, sans-serif" letter-spacing="-.45">
+<title id="yeouidoTitle">여의도 의사당대로 집결지 약도</title>
+<desc id="yeouidoDesc">국회의사당역 2번 출구 무대에서 여의공원로까지 대열 세 구역이 이어집니다. 위쪽 두 구역의 왼편에는 경찰 펜스, 오른편에는 인도와 보조 도로, 인도가 있습니다. 거점 부스는 두 구역의 오른쪽 아래에 하나씩 있습니다. 마지막 대열 왼편에는 지하차도가 있습니다.</desc>
+<defs><pattern id="stripe" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M-1 1L1 -1M0 6L6 0M5 7L7 5" stroke="#8794a6" stroke-width="1.4"/></pattern></defs>
+<rect x="0" y="0" width="360" height="440" rx="0" fill="#fff" />
+<rect x="70" y="35" width="222" height="388" rx="0" fill="#e9edf2" />
+<rect x="0" y="31" width="360" height="25" rx="0" fill="#e9edf2" />
+<rect x="0" y="404" width="360" height="36" rx="0" fill="#e9edf2" />
+<rect x="0" y="286" width="360" height="20" rx="0" fill="#e9edf2" />
+<rect x="70" y="181" width="290" height="15" rx="0" fill="#e9edf2" />
+<text x="180" y="23" font-size="19" font-weight="650" fill="#14181f">국회의사당</text>
+<text x="180" y="49" font-size="14" font-weight="650" fill="#525f70">국회대로</text>
+<text x="180" y="429" font-size="17" font-weight="650" fill="#14181f">여의공원로</text>
+<rect x="1" y="62" width="62" height="57" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="1" y="125" width="62" height="66" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="1" y="200" width="62" height="38" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="1" y="244" width="62" height="36" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="1" y="312" width="62" height="85" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="298" y="61" width="61" height="37" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="298" y="104" width="61" height="71" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="298" y="202" width="61" height="36" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="298" y="244" width="61" height="36" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<rect x="266" y="312" width="93" height="85" rx="5" fill="#f6f7f9" stroke="#e5e8ee"/>
+<text x="312.5" y="359.5" font-size="14" font-weight="650" fill="#525f70">산업은행</text>
+<text x="32" y="153" font-size="13" font-weight="650" fill="#525f70">글래드</text>
+<text x="32" y="169" font-size="13" font-weight="650" fill="#525f70">호텔</text>
+<text x="32" y="260" font-size="13" font-weight="650" fill="#525f70">이룸</text>
+<text x="32" y="275" font-size="13" font-weight="650" fill="#525f70">센터</text>
+<text x="329" y="137" font-size="13" font-weight="650" fill="#525f70">국민은행</text>
+<text x="329" y="154" font-size="13" font-weight="650" fill="#525f70">서관</text>
+<text x="329" y="216" font-size="13" font-weight="650" fill="#525f70">국민은행</text>
+<text x="329" y="232" font-size="13" font-weight="650" fill="#525f70">동관</text>
+<rect x="260" y="306" width="5" height="98" rx="0" fill="#fff" />
+<text x="87" y="194" font-size="16" font-weight="650" fill="#525f70">의</text>
+<text x="87" y="210" font-size="16" font-weight="650" fill="#525f70">사</text>
+<text x="87" y="226" font-size="16" font-weight="650" fill="#525f70">당</text>
+<text x="87" y="242" font-size="16" font-weight="650" fill="#525f70">대</text>
+<text x="87" y="258" font-size="16" font-weight="650" fill="#525f70">로</text>
+<rect x="104" y="310" width="24" height="75" rx="3" fill="#d7dee7" />
+<text x="116" y="331" font-size="14" font-weight="650" fill="#14181f">지</text>
+<text x="116" y="345" font-size="14" font-weight="650" fill="#14181f">하</text>
+<text x="116" y="359" font-size="14" font-weight="650" fill="#14181f">차</text>
+<text x="116" y="373" font-size="14" font-weight="650" fill="#14181f">도</text>
+<rect x="105" y="58" width="212" height="27" rx="5" fill="#fff" />
+<text x="211" y="78" font-size="18" font-weight="750" fill="#14181f">국회의사당역 2번 출구</text>
+<rect x="143" y="86" width="82" height="32" rx="4" fill="#14181f" />
+<text x="184.0" y="109" font-size="20" font-weight="750" fill="#fff">무대</text>
+<rect x="105" y="118" width="18" height="60" rx="2" fill="#14181f" />
+<text x="114" y="133.0" font-size="13" font-weight="650" fill="#fff">경</text>
+<text x="114" y="146.0" font-size="13" font-weight="650" fill="#fff">찰</text>
+<text x="114" y="159.0" font-size="13" font-weight="650" fill="#fff">펜</text>
+<text x="114" y="172.0" font-size="13" font-weight="650" fill="#fff">스</text>
+<rect x="125" y="118" width="17" height="60" rx="0" fill="url(#stripe)" />
+<rect x="144" y="118" width="80" height="60" rx="4" fill="#1556ce" />
+<text x="184.0" y="155.0" font-size="20" font-weight="750" fill="#fff">대열</text>
+<rect x="226" y="118" width="18" height="60" rx="0" fill="#fff" />
+<rect x="245" y="118" width="26" height="60" rx="0" fill="#ced8e4" />
+<rect x="272" y="118" width="18" height="60" rx="0" fill="#fff" />
+<text x="235" y="133" font-size="14" font-weight="650" fill="#14181f">인</text>
+<text x="235" y="147" font-size="14" font-weight="650" fill="#14181f">도</text>
+<text x="281" y="138" font-size="14" font-weight="650" fill="#14181f">인</text>
+<text x="281" y="152" font-size="14" font-weight="650" fill="#14181f">도</text>
+<rect x="215" y="157" width="64" height="26" rx="4" fill="#fff" stroke="#1556ce" stroke-width="2"/>
+<text x="247" y="175" font-size="14" font-weight="770" fill="#1556ce">거점 부스</text>
+<rect x="105" y="198" width="18" height="86" rx="2" fill="#14181f" />
+<text x="114" y="226.0" font-size="13" font-weight="650" fill="#fff">경</text>
+<text x="114" y="239.0" font-size="13" font-weight="650" fill="#fff">찰</text>
+<text x="114" y="252.0" font-size="13" font-weight="650" fill="#fff">펜</text>
+<text x="114" y="265.0" font-size="13" font-weight="650" fill="#fff">스</text>
+<rect x="125" y="198" width="17" height="86" rx="0" fill="url(#stripe)" />
+<rect x="144" y="198" width="80" height="86" rx="4" fill="#1556ce" />
+<text x="184.0" y="248.0" font-size="20" font-weight="750" fill="#fff">대열</text>
+<rect x="226" y="198" width="18" height="86" rx="0" fill="#fff" />
+<rect x="245" y="198" width="26" height="86" rx="0" fill="#ced8e4" />
+<rect x="272" y="198" width="18" height="86" rx="0" fill="#fff" />
+<text x="235" y="213" font-size="14" font-weight="650" fill="#14181f">인</text>
+<text x="235" y="227" font-size="14" font-weight="650" fill="#14181f">도</text>
+<text x="281" y="218" font-size="14" font-weight="650" fill="#14181f">인</text>
+<text x="281" y="232" font-size="14" font-weight="650" fill="#14181f">도</text>
+<text x="258" y="211" font-size="13" font-weight="650" fill="#14181f">보</text>
+<text x="258" y="224" font-size="13" font-weight="650" fill="#14181f">조</text>
+<text x="258" y="237" font-size="13" font-weight="650" fill="#14181f">도</text>
+<text x="258" y="250" font-size="13" font-weight="650" fill="#14181f">로</text>
+<rect x="215" y="263" width="64" height="26" rx="4" fill="#fff" stroke="#1556ce" stroke-width="2"/>
+<text x="247" y="281" font-size="14" font-weight="770" fill="#1556ce">거점 부스</text>
+<rect x="130" y="309" width="95" height="91" rx="4" fill="#1556ce" />
+<text x="177.5" y="361.5" font-size="20" font-weight="750" fill="#fff">대열</text>
+</svg>
+</template>
 <dialog id="assembly" aria-labelledby="assemblyTitle">
   <div class="assemblyHead"><h2 id="assemblyTitle">집결지 안내</h2><div class="planControls"><button id="outPlan" aria-label="배치도 축소">−</button><button id="resetPlan" aria-label="배치도 원래 크기">1×</button><button id="inPlan" aria-label="배치도 확대">＋</button></div><button id="assemblyClose" autofocus>닫기</button></div>
   <div class="arrival"><button aria-pressed="true">20시 전 · 신촌</button><button aria-pressed="false">20시 이후 · 여의도</button></div>
   <div id="planBody">
     <div aria-live="polite"><h3 id="planTitle"></h3><p id="planText"></p></div>
     <div id="planWindow" tabindex="0" aria-label="배치도. 확대 후 방향키나 손가락으로 이동할 수 있습니다.">
-      <div id="planFrame"><img id="planImg" alt=""></div>
+      <div id="planFrame"><div id="planImg"></div></div>
     </div>
 
-    <p>주최 측 배치도예요. 현장 안내를 우선해 주세요.</p>
+    <p class="planCredit">주최 측 공지를 바탕으로 내일이 다시 그린 약도예요. 현장 안내를 우선해 주세요.</p>
     <a id="planSource" target="_blank" rel="noopener noreferrer">공동행동 공지 원문 ↗</a>
   </div>
 </dialog>
@@ -845,8 +995,8 @@ function forgetView(view) {
 }
 const assembly=$('assembly'),arrival=[...assembly.querySelectorAll('.arrival button')];
 const plans=[
-  ['신촌역 연세로','입구는 연대 정문 쪽, 스타광장 쪽, 명물거리 쪽 세 곳이에요. 대열은 중앙 교차로 양쪽 두 구역이고, 무대는 신촌역 2·3번 출구 쪽이에요.','sinchon','연대 정문에서 신촌역 방향으로 대열 두 구역과 무대가 차례로 있어요. 중앙 교차로 왼쪽은 스타광장, 오른쪽은 명물거리예요.'],
-  ['여의도 의사당대로','행진 중에 합류한다면 의사당대로로 와 주세요. 무대는 국회의사당역 2번 출구 쪽이고 대열은 무대에서 여의공원로 쪽으로 이어져요.','yeouido','국회 쪽을 위로 둔 배치도예요. 무대 아래 파란 대열 왼쪽에 경찰 펜스, 오른쪽에 인도와 보조 도로가 있어요.']
+  ['신촌역 연세로','입구는 연대 정문, 스타광장, 명물거리 쪽 세 곳이에요. 무대는 신촌역 2·3번 출구 쪽에 있어요.','sinchon'],
+  ['여의도 의사당대로','국회의사당역 2번 출구 쪽이 무대예요. 대열 오른쪽에 거점 부스가 두 곳 있어요.','yeouido']
 ];
 let planScale=1;
 function scalePlan(n){
@@ -855,14 +1005,15 @@ function scalePlan(n){
   $('resetPlan').textContent=planScale+'×';
   $('outPlan').disabled=planScale===1;$('inPlan').disabled=planScale===3;
   const box=$('planWindow');
+  box.classList.toggle('enlarged',planScale>1);
   box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;box.scrollTop=0;
 }
 function setPlan(i){
   arrival.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
-  const [title,description,slug,alt]=plans[i];
+  const [title,description,slug]=plans[i];
   $('planTitle').textContent=title;$('planText').textContent=description;
-  $('planImg').alt=alt;$('planImg').src='/map/'+slug+'.jpg';
-  $('planFrame').className=slug;
+  $('planImg').replaceChildren($(slug+'Plan').content.cloneNode(true));
+  $('planImg').dataset.plan=slug;
   $('planSource').href='https://www.instagram.com/univ_suforum/p/DhRXLwbk2jc/?img_index='+(i+5);
   $('planBody').scrollTop=0;scalePlan(1);
 }
