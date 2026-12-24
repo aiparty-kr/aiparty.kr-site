@@ -39,7 +39,7 @@ async function loadStats() {
       if (navigator.share) {
         const share = el('button', 'c-button c-button-secondary', '공유하기');
         share.type = 'button';
-        share.addEventListener('click', async () => { try { await navigator.share({ title: 'AIP · AI Party', text: '새로운 시작을 함께 만들어 주세요.', url }); } catch (error) { if (error.name !== 'AbortError') setMessage(message, '공유하지 못했습니다. 링크 복사를 이용해 주세요.', true); } });
+        share.addEventListener('click', async () => { try { await navigator.share({ title: '내일', text: '내일은 내 일이다.', url }); } catch (error) { if (error.name !== 'AbortError') setMessage(message, '공유하지 못했습니다. 링크 복사를 이용해 주세요.', true); } });
         actions.append(share);
       }
       row.append(meta, linkText, actions);

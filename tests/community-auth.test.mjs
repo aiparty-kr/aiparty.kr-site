@@ -7,7 +7,7 @@ const source = (await readFile(new URL('../public/community/auth.js', import.met
 const page = await readFile(new URL('../src/pages/auth.astro', import.meta.url), 'utf8');
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-async function setup({ url = 'https://aiparty.kr/auth', user = null, autoHandleCode = false, initializationError = null, exchangeError = null, oauthError = null } = {}) {
+async function setup({ url = 'https://naeil.me/auth', user = null, autoHandleCode = false, initializationError = null, exchangeError = null, oauthError = null } = {}) {
   const elements = new Map();
   const calls = [];
   const redirects = [];
@@ -76,7 +76,7 @@ test('the login page offers only Kakao and Google sign-in', () => {
 });
 
 test('legacy signup addresses open the founder consent form', async () => {
-  const app = await setup({ url: 'https://aiparty.kr/auth?mode=signup&next=%2Faccount%3Ftab%3Dlinks' });
+  const app = await setup({ url: 'https://naeil.me/auth?mode=signup&next=%2Faccount%3Ftab%3Dlinks' });
   assert.deepEqual(app.redirects, [['replace', '/#founding-members']]);
   assert.equal(app.element('signup-panel').hidden, false);
   assert.equal(app.calls.length, 0);
@@ -91,13 +91,13 @@ test('a signed-out visitor sees the sign-in buttons without an error', async () 
 });
 
 test('social sign-in returns to the callback with the requested destination', async () => {
-  const app = await setup({ url: 'https://aiparty.kr/auth?next=%2F%23founding-members' });
+  const app = await setup({ url: 'https://naeil.me/auth?next=%2F%23founding-members' });
   await app.social('kakao');
   const [name, payload] = app.calls.at(-1);
   assert.equal(name, 'signInWithOAuth');
   assert.equal(JSON.stringify(payload), JSON.stringify({
     provider: 'kakao',
-    options: { redirectTo: 'https://aiparty.kr/auth?mode=callback&next=%2F%23founding-members' },
+    options: { redirectTo: 'https://naeil.me/auth?mode=callback&next=%2F%23founding-members' },
   }));
   assert.equal(app.socialButtons.every((button) => button.disabled), true);
 });
@@ -110,29 +110,29 @@ test('a provider failure re-enables the buttons and explains the problem', async
 });
 
 test('a confirmed member is sent to the requested safe destination', async () => {
-  const app = await setup({ url: 'https://aiparty.kr/auth?mode=callback&next=%2F%23founding-members', user: { id: 'member', email_confirmed_at: '2026-11-20' } });
+  const app = await setup({ url: 'https://naeil.me/auth?mode=callback&next=%2F%23founding-members', user: { id: 'member', email_confirmed_at: '2026-11-20' } });
   assert.deepEqual(app.redirects, [['replace', '/#founding-members']]);
 });
 
 test('an unsafe destination falls back to the account page', async () => {
-  const app = await setup({ url: 'https://aiparty.kr/auth?next=%2F%2Fevil.example', user: { id: 'member', email_confirmed_at: '2026-11-20' } });
+  const app = await setup({ url: 'https://naeil.me/auth?next=%2F%2Fevil.example', user: { id: 'member', email_confirmed_at: '2026-11-20' } });
   assert.deepEqual(app.redirects, [['replace', '/account']]);
 });
 
 test('a callback code is exchanged once when the SDK has not consumed it', async () => {
-  const app = await setup({ url: 'https://aiparty.kr/auth?mode=callback&code=abc', user: { id: 'member', email_confirmed_at: '2026-11-20' } });
+  const app = await setup({ url: 'https://naeil.me/auth?mode=callback&code=abc', user: { id: 'member', email_confirmed_at: '2026-11-20' } });
   assert.deepEqual(app.calls.filter(([name]) => name === 'exchangeCodeForSession'), [['exchangeCodeForSession', 'abc']]);
   assert.deepEqual(app.redirects, [['replace', '/account']]);
 });
 
 test('a code the SDK already handled is not exchanged again', async () => {
-  const app = await setup({ url: 'https://aiparty.kr/auth?mode=callback&code=abc', autoHandleCode: true, user: { id: 'member', email_confirmed_at: '2026-11-20' } });
+  const app = await setup({ url: 'https://naeil.me/auth?mode=callback&code=abc', autoHandleCode: true, user: { id: 'member', email_confirmed_at: '2026-11-20' } });
   assert.equal(app.calls.some(([name]) => name === 'exchangeCodeForSession'), false);
   assert.deepEqual(app.redirects, [['replace', '/account']]);
 });
 
 test('a cancelled or failed provider return shows the buttons again with an error', async () => {
-  for (const url of ['https://aiparty.kr/auth?mode=callback&error=access_denied', 'https://aiparty.kr/auth?mode=callback#error_code=bad_oauth_state']) {
+  for (const url of ['https://naeil.me/auth?mode=callback&error=access_denied', 'https://naeil.me/auth?mode=callback#error_code=bad_oauth_state']) {
     const app = await setup({ url });
     assert.equal(app.element('login-panel').hidden, false);
     assert.equal(app.element('auth-message').isError, true);
@@ -142,14 +142,27 @@ test('a cancelled or failed provider return shows the buttons again with an erro
 });
 
 test('a failed code exchange without a session does not redirect', async () => {
-  const app = await setup({ url: 'https://aiparty.kr/auth?mode=callback&code=abc', exchangeError: new Error('invalid grant') });
+  const app = await setup({ url: 'https://naeil.me/auth?mode=callback&code=abc', exchangeError: new Error('invalid grant') });
   assert.equal(app.redirects.length, 0);
   assert.equal(app.element('auth-message').isError, true);
 });
 
 test('an account without a confirmed email is not let through', async () => {
-  const app = await setup({ url: 'https://aiparty.kr/auth?mode=callback', user: { id: 'member', email_confirmed_at: null } });
+  const app = await setup({ url: 'https://naeil.me/auth?mode=callback', user: { id: 'member', email_confirmed_at: null } });
   assert.equal(app.redirects.length, 0);
   assert.equal(app.element('login-panel').hidden, false);
   assert.equal(app.element('auth-message').isError, true);
+});
+
+test('map sign-in uses the new name and keeps the map destination across providers', async () => {
+  for (const provider of ['kakao', 'google']) {
+    const app = await setup({ url: 'https://naeil.me/auth/?next=%2Fmap%2F' });
+    assert.equal(app.element('auth-title').textContent, '내일 로그인');
+    assert.equal(app.element('auth-extra').hidden, true);
+    await app.social(provider);
+    const [, payload] = app.calls.at(-1);
+    assert.equal(new URL(payload.options.redirectTo).searchParams.get('next'), '/map/');
+  }
+  const regular = await setup();
+  assert.equal(regular.element('auth-extra').hidden, false);
 });

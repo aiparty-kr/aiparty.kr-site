@@ -1,8 +1,8 @@
-# AIP · AI Party
+# 내일
 
 연구자와 창업가가 제대로 대우받는 나라를 위한 창당 사이트입니다.
 
-https://aiparty.kr
+https://naeil.me
 
 ## 현재 사이트 구조
 
@@ -16,6 +16,23 @@ https://aiparty.kr
 | `/admin` | 발기인 운영자 화면 |
 
 선언문·ATLAS2049·Vault·선거권 회복 캠페인 화면은 사이트에서 제거했습니다. 원본은 `archive/retired-sections-2026-10-09/`에 보관하며 빌드·배포·스타일 검색 대상에서 제외합니다. 기존 Supabase 접수 데이터와 SQL 이력은 보존합니다.
+
+## 운영 배포
+
+`naeil.me`는 Cloudflare Workers의 `aiparty-naeil`에서 정적 파일과 집회 지도 API를 제공합니다. 기존 GitHub Pages 배포는 별도입니다. main에 병합해도 Workers에 자동으로 반영되지 않습니다. Cloudflare에 인증한 운영자가 배포할 커밋에서 아래 명령을 실행합니다.
+
+```sh
+npm ci
+node --test tests/*.test.mjs
+npm run build
+node map-worker/build.mjs
+cf deploy --prebuilt --dry-run
+cf deploy --prebuilt
+```
+
+Node 24에서 실행합니다. 정적 파일만 배포하면 지도 API와 비공개 저장소 연결이 빠지므로 위 절차로 함께 배포합니다. 지도 API는 기존 Supabase 사용자와 관리자 권한을 확인하고 Field SQLite Durable Object에 기록합니다. 기존 관리자만 `/map/review/`에서 음료 수령 사진을 검토하고 매장 확인 시각과 수량을 보정할 수 있습니다. 매장이 소진을 알려오면 해당 품목의 ‘소진 처리’를 눌러 0잔으로 기록합니다. 이후 수량을 다시 확인한 경우 ‘확인한 잔량 저장’으로 정정합니다. 동승·택시 후원 기능과 관련 API는 종료했으며 이전 기록은 원래 일정에 따라 만료됩니다. 2026년 12월 22일 공개 시트에 등록된 M1 핫초코 50잔은 확인 시각이 없는 최초 배정량입니다. 품목, 수량 또는 수령 시간이 바뀌면 map-worker/index.mjs의 등록 기준과 제출 조건을 검토하세요. 사진은 검토 또는 6시간 후 앱 저장소에서 삭제하고 행사 기록은 12월 25일 오전 6시(한국 시간)에 만료합니다. 인프라 복원용 백업은 별도입니다.
+
+배포 후 Cloudflare의 Worker → Domains에서 `naeil.me` 연결을 확인하고 로그인 화면, 대시보드 집계, 밋업과 사이트맵을 확인합니다. 기존 초대 링크를 열 수 있도록 밋업 클라이언트는 이전 도메인도 허용합니다. 클라이언트를 수정하면 `public/meetup/skill.md`의 SHA-256도 갱신합니다.
 
 ## Development
 
@@ -51,7 +68,7 @@ https://aiparty.kr
 
 게시판은 현재 운영하지 않습니다. 화면·메뉴·클라이언트 스크립트는 제거하고, 네 개의 게시판 RPC 실행 권한도 차단합니다. 기존 게시글 테이블과 데이터는 복구할 수 있도록 삭제하지 않습니다.
 
-Supabase Auth의 Site URL은 `https://aiparty.kr`, Redirect URL은 `https://aiparty.kr/auth**`로 설정합니다. 이메일 확인을 유지하며 공개 가입의 인증·비밀번호 재설정 이메일에는 별도 SMTP 서비스를 연결해야 합니다.
+Supabase Auth의 Site URL은 `https://naeil.me`, Redirect URL은 `https://naeil.me/auth**`로 설정합니다. 이메일 확인을 유지하며 공개 가입의 인증·비밀번호 재설정 이메일에는 별도 SMTP 서비스를 연결해야 합니다.
 
 추천 방문은 브라우저 임의 UUID로 중복을 줄여 측정합니다. 30일 첫 방문 경로는 서버에 보관하고 가입 metadata는 최초 가입 시점에 고정합니다. 직접 입력한 추천인이 우선하며 같은 추천인이라면 채널 연결을 유지합니다. 인증 완료 계정만 전환 수에 포함합니다. 브라우저·다중 계정 조작을 완전히 방지하는 사람 수 측정이 아닙니다. 방문 RPC의 별도 edge rate limit은 아직 없습니다.
 
@@ -67,7 +84,7 @@ Supabase Auth의 Site URL은 `https://aiparty.kr`, Redirect URL은 `https://aipa
 
 ## 인증 메일
 
-인증·비밀번호 재설정 메일 템플릿은 `supabase/templates/confirmation.html`, `supabase/templates/recovery.html`입니다. Supabase Authentication → Emails → Templates에서 각각 사용합니다. 제목은 ‘AIP 이메일 주소 확인’, ‘AIP 비밀번호 재설정’입니다. `{{ .ConfirmationURL }}`은 Supabase가 생성하는 일회용 링크이므로 하드코딩하거나 로그인 토큰을 직접 넣지 않습니다.
+Supabase Authentication → Emails → Templates에서 인증 6종과 보안 알림 7종을 관리합니다. 제목은 `supabase/templates/subjects.json`, 본문은 같은 폴더에서 각 키와 이름이 같은 HTML 파일을 사용합니다. 발신 표시 이름은 ‘내일’입니다. 저장소 배포와 운영 메일 설정은 별개입니다. 템플릿을 수정할 때는 발신 주소와 SMTP 연결, 각 알림의 사용 여부를 유지합니다. `{{ .ConfirmationURL }}`은 Supabase가 생성하는 인증 링크이고 `{{ .Token }}`은 재인증 코드입니다. 두 값은 직접 입력하지 않습니다.
 
 SMTP 비밀번호/API 키는 Supabase의 암호화된 SMTP 설정에만 저장하고 저장소·클라이언트·로그에 넣지 않습니다. 실제 발송은 검증된 발송 도메인과 SMTP 계정 연결 후 확인해야 합니다. 공급자 클릭 추적은 인증 링크가 변형되지 않도록 사용하지 않습니다.
 

@@ -3,6 +3,6 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://aiparty.kr',
+  site: 'https://naeil.me',
   vite: { plugins: [tailwindcss()] },
 });

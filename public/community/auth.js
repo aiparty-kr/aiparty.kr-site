@@ -17,10 +17,11 @@ function callbackUrl() {
 function showMode(value) {
   const mode = panels.includes(value) ? value : 'login';
   for (const panel of panels) byId(`${panel}-panel`).hidden = panel !== mode;
-  byId('auth-title').textContent = mode === 'signup' ? '발기인 동의로 가입하기' : '로그인';
+  byId('auth-title').textContent = mode === 'signup' ? '발기인 동의로 가입하기' : '내일 로그인';
   byId('auth-description').textContent = mode === 'signup'
     ? '로그인한 뒤 발기인 동의서를 작성해 주세요.'
-    : '카카오나 Google 계정으로 로그인하세요.';
+    : next.startsWith('/map') ? '로그인 후 집회 지도로 돌아갑니다.' : '카카오나 Google 계정으로 로그인하세요.';
+  byId('auth-extra').hidden = next.startsWith('/map');
   root.setAttribute('aria-busy', 'false');
 }
 
